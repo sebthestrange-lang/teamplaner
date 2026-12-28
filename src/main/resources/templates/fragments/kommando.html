@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="de">
+<body>
+
+<!-- Schnellsuche (Strg+K). data-worte ergänzt Begriffe, unter denen ein Eintrag auch zu finden sein soll -->
+<dialog th:fragment="kommando" id="kommando" class="kommando" aria-label="Schnellsuche"
+        th:data-suche="@{/suche/schnell}" th:data-benutzer="${#authentication?.name}">
+    <div class="kommando-kopf">
+        <i class="bi bi-search"></i>
+        <input type="text" autofocus autocomplete="off" spellcheck="false" maxlength="255"
+               placeholder="Suchen, springen oder etwas anlegen …" aria-label="Suchen, springen oder etwas anlegen"
+               role="combobox" aria-expanded="true" aria-controls="kommandoListe">
+        <button type="button" class="kommando-schliessen" aria-label="Schließen"><kbd>Esc</kbd></button>
+    </div>
+    <div id="kommandoListe" class="kommando-liste" role="listbox" aria-label="Einträge">
+        <section data-verlauf>
+            <h2 class="kommando-gruppe">Zuletzt geöffnet</h2>
+        </section>
+        <section>
+            <h2 class="kommando-gruppe">Gehe zu</h2>
+            <a th:replace="~{:: ziel('/', 'speedometer2', 'Dashboard', 'start übersicht')}"></a>
+            <a th:replace="~{:: ziel('/mein-tag', 'sun', 'Mein Tag', 'heute persönlich')}"></a>
+            <a th:replace="~{:: ziel('/aufgaben', 'check2-square', 'Aufgaben', 'liste tasks')}"></a>
+            <a th:replace="~{:: ziel('/aufgaben/board', 'kanban', 'Aufgaben-Board', 'kanban')}"></a>
+            <a th:replace="~{:: ziel('/aufgaben?faelligkeit=ueberfaellig', 'exclamation-triangle', 'Überfällige Aufgaben', '')}"></a>
+            <a th:replace="~{:: ziel('/todos', 'list-check', 'Todos', '')}"></a>
+            <a th:replace="~{:: ziel('/kalender', 'calendar3', 'Kalender', 'monat termine')}"></a>
+            <a th:replace="~{:: ziel('/zeitplan', 'bar-chart-steps', 'Zeitplan', 'gantt planung balken')}"></a>
+            <a th:replace="~{:: ziel('/projekte', 'folder2-open', 'Projekte', '')}"></a>
+            <a th:replace="~{:: ziel('/teams', 'people-fill', 'Teams', '')}"></a>
+            <a th:replace="~{:: ziel('/mitarbeiter', 'person-badge-fill', 'Mitarbeiter', 'personen kollegen')}"></a>
+            <a th:replace="~{:: ziel('/profil', 'person-circle', 'Profil', 'passwort ändern konto')}"></a>
+            <th:block sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+                <a th:replace="~{:: ziel('/tags', 'tag-fill', 'Tags', 'schlagworte')}"></a>
+            </th:block>
+            <th:block sec:authorize="hasRole('ADMIN')">
+                <a th:replace="~{:: ziel('/organisationen', 'building', 'Organisationen', 'admin')}"></a>
+                <a th:replace="~{:: ziel('/benutzer', 'shield-lock-fill', 'Benutzer', 'admin konten zugänge')}"></a>
+                <a th:replace="~{:: ziel('/audit', 'clock-history', 'Audit-Log', 'admin protokoll änderungen')}"></a>
+                <a th:replace="~{:: ziel('/admin/backup', 'cloud-arrow-down', 'Sicherung', 'admin backup')}"></a>
+            </th:block>
+        </section>
+        <section sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+            <h2 class="kommando-gruppe">Formular öffnen</h2>
+            <a th:replace="~{:: ziel('/aufgaben/neu', 'plus-lg', 'Neue Aufgabe', 'anlegen erstellen')}"></a>
+            <a th:replace="~{:: ziel('/todos/neu', 'plus-lg', 'Neues Todo', 'anlegen erstellen')}"></a>
+            <a th:replace="~{:: ziel('/projekte/neu', 'plus-lg', 'Neues Projekt', 'anlegen erstellen')}"></a>
+            <a th:replace="~{:: ziel('/teams/neu', 'plus-lg', 'Neues Team', 'anlegen erstellen')}"></a>
+            <a th:replace="~{:: ziel('/mitarbeiter/neu', 'plus-lg', 'Neuer Mitarbeiter', 'anlegen erstellen')}"></a>
+        </section>
+        <section>
+            <h2 class="kommando-gruppe">Design</h2>
+            <button th:replace="~{:: design('hell', 'sun', 'Helles Design', 'light')}"></button>
+            <button th:replace="~{:: design('dunkel', 'moon-stars', 'Dunkles Design', 'dark nacht')}"></button>
+            <button th:replace="~{:: design('auto', 'circle-half', 'Design wie im System', 'automatisch')}"></button>
+        </section>
+        <div data-treffer></div>
+        <p class="kommando-leer" hidden>Nichts gefunden.</p>
+    </div>
+    <div class="kommando-fuss">
+        <span><kbd>↑</kbd> <kbd>↓</kbd> wählen</span>
+        <span><kbd>Enter</kbd> öffnen</span>
+        <span><kbd>Strg</kbd> <kbd>Enter</kbd> neuer Tab</span>
+    </div>
+</dialog>
+
+<a th:fragment="ziel(adresse, icon, text, worte)" role="option" class="kommando-eintrag" data-befehl
+   th:href="@{${adresse}}" th:data-worte="${worte}">
+    <i th:class="'bi bi-' + ${icon}"></i><span class="kommando-text" th:text="${text}"></span>
+</a>
+
+<button th:fragment="design(schema, icon, text, worte)" type="button" role="option" class="kommando-eintrag" data-befehl
+        th:data-farbschema="${schema}" th:data-worte="${worte}">
+    <i th:class="'bi bi-' + ${icon}"></i><span class="kommando-text" th:text="${text}"></span>
+</button>
+
+</body>
+</html>

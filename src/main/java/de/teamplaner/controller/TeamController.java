@@ -91,8 +91,13 @@ public class TeamController {
     public String mitarbeiterEntfernen(@PathVariable Long id,
                                        @PathVariable Long mitarbeiterId,
                                        RedirectAttributes redirectAttributes) {
-        mitarbeiterService.ausTeamEntfernen(mitarbeiterId);
-        redirectAttributes.addFlashAttribute("erfolgsMeldung", "Mitarbeiter wurde aus dem Team entfernt.");
+        Team team = teamService.findByIdOrThrow(id);
+        try {
+            mitarbeiterService.ausTeamEntfernen(mitarbeiterId, team);
+            redirectAttributes.addFlashAttribute("erfolgsMeldung", "Mitarbeiter wurde aus dem Team entfernt.");
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("fehlerMeldung", e.getMessage());
+        }
         return "redirect:/teams/" + id;
     }
 
@@ -130,11 +135,12 @@ public class TeamController {
                                 BindingResult result,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        Team team = teamService.findByIdOrThrow(id);
         if (result.hasErrors()) {
+            formDaten.setId(id);
             model.addAttribute("aktion", "Team bearbeiten");
             return "teams/formular";
         }
-        Team team = teamService.findByIdOrThrow(id);
         team.setName(formDaten.getName());
         team.setFarbe(formDaten.getFarbe());
         teamService.speichern(team);

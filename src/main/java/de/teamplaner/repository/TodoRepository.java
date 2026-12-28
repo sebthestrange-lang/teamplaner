@@ -1,6 +1,7 @@
 package de.teamplaner.repository;
 
 import de.teamplaner.model.Todo;
+import de.teamplaner.model.enums.TodoWiederholung;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
@@ -25,11 +26,14 @@ public interface TodoRepository extends JpaRepository<Todo, Long>,
 
     long countByFaelligAmBeforeAndErledigtFalse(LocalDate datum);
 
-    long countByFaelligAmAndErledigtFalse(LocalDate datum);
-
     long countByOrganisationIdAndErledigtFalse(Long organisationId);
 
     long countByOrganisationIdAndFaelligAmBeforeAndErledigtFalse(Long organisationId, LocalDate datum);
+
+    long countByOrganisationIdAndFaelligAmAndErledigtFalse(Long organisationId, LocalDate datum);
+
+    boolean existsByOrganisationIdAndTitelAndWiederholungAndFaelligAmAndErledigtFalse(
+            Long organisationId, String titel, TodoWiederholung wiederholung, LocalDate faelligAm);
 
     Optional<Todo> findByIdAndOrganisationId(Long id, Long organisationId);
 }

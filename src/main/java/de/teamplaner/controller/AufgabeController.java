@@ -1,27 +1,24 @@
 package de.teamplaner.controller;
 
-import de.teamplaner.config.OrgContext;
 import de.teamplaner.dto.AufgabeFilterDTO;
 import de.teamplaner.model.Aufgabe;
 import de.teamplaner.model.enums.AufgabenStatus;
 import de.teamplaner.model.enums.Prioritaet;
 import de.teamplaner.service.*;
+import de.teamplaner.util.CsvDokument;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.io.IOException;
-import java.io.PrintWriter;
+import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 @Controller
 @RequestMapping("/aufgaben")
@@ -31,36 +28,23 @@ public class AufgabeController {
     private final AufgabeService aufgabeService;
     private final ProjektService projektService;
     private final MitarbeiterService mitarbeiterService;
-    private final TeamService teamService;
+    private final Aufgabenfilter aufgabenfilter;
     private final TagService tagService;
     private final KommentarService kommentarService;
     private final BenutzerService benutzerService;
-    private final OrgContext orgContext;
 
     @GetMapping
     public String liste(@ModelAttribute AufgabeFilterDTO filter, Model model) {
-        model.addAttribute("aufgaben", aufgabeService.mitFilter(filter));
-        model.addAttribute("teams", teamService.alleTeams());
-        model.addAttribute("projekte", projektService.alleProjekte());
-        model.addAttribute("mitarbeiter", mitarbeiterService.alleMitarbeiter());
-        model.addAttribute("aufgabenStatus", AufgabenStatus.values());
-        model.addAttribute("prioritaeten", Prioritaet.values());
-        model.addAttribute("tags", tagService.alleTags());
-        model.addAttribute("filter", filter);
+        model.addAttribute("uebersicht", aufgabeService.uebersicht(filter));
+        aufgabenfilter.auswahlBereitstellen(filter, model);
         return "aufgaben/liste";
     }
 
     @GetMapping("/board")
     public String board(@ModelAttribute AufgabeFilterDTO filter, Model model) {
-        Map<AufgabenStatus, List<Aufgabe>> board = aufgabeService.boardView(filter);
-        model.addAttribute("offeneAufgaben", board.getOrDefault(AufgabenStatus.OFFEN, List.of()));
-        model.addAttribute("inBearbeitungAufgaben", board.getOrDefault(AufgabenStatus.IN_BEARBEITUNG, List.of()));
-        model.addAttribute("abgeschlosseneAufgaben", board.getOrDefault(AufgabenStatus.ABGESCHLOSSEN, List.of()));
-        model.addAttribute("teams", teamService.alleTeams());
-        model.addAttribute("projekte", projektService.alleProjekte());
-        model.addAttribute("mitarbeiter", mitarbeiterService.alleMitarbeiter());
-        model.addAttribute("tags", tagService.alleTags());
-        model.addAttribute("filter", filter);
+        filter.setStatus(null); // Im Board sind die Status die Spalten
+        model.addAttribute("uebersicht", aufgabeService.uebersicht(filter));
+        aufgabenfilter.auswahlBereitstellen(filter, model);
         return "aufgaben/board";
     }
 
@@ -69,9 +53,7 @@ public class AufgabeController {
         Aufgabe aufgabe = aufgabeService.findByIdOrThrow(id);
         model.addAttribute("aufgabe", aufgabe);
         model.addAttribute("kommentare", kommentarService.fuerAufgabe(id));
-        model.addAttribute("alleAufgaben", aufgabeService.alleAufgaben().stream()
-                .filter(a -> !a.getId().equals(id))
-                .toList());
+        model.addAttribute("moeglicheBlocker", aufgabeService.moeglicheBlocker(aufgabe));
         return "aufgaben/detail";
     }
 
@@ -84,13 +66,27 @@ public class AufgabeController {
             aufgabe.setProjekt(projektService.findByIdOrThrow(projektId));
         }
         model.addAttribute("aufgabe", aufgabe);
+        return formular("Neue Aufgabe", model);
+    }
+
+    private String formular(String aktion, Model model) {
         model.addAttribute("projekte", projektService.alleProjekte());
         model.addAttribute("mitarbeiter", mitarbeiterService.alleMitarbeiter());
         model.addAttribute("aufgabenStatus", AufgabenStatus.values());
         model.addAttribute("prioritaeten", Prioritaet.values());
         model.addAttribute("alleTags", tagService.alleTags());
-        model.addAttribute("aktion", "Neue Aufgabe");
+        model.addAttribute("aktion", aktion);
         return "aufgaben/formular";
+    }
+
+    /** Tags, die es inzwischen nicht mehr gibt, fallen weg, statt das ganze Formular scheitern zu lassen. */
+    private void tagsSetzen(Aufgabe aufgabe, List<Long> tagIds) {
+        aufgabe.getTags().clear();
+        if (tagIds != null) {
+            tagService.alleTags().stream()
+                    .filter(tag -> tagIds.contains(tag.getId()))
+                    .forEach(aufgabe.getTags()::add);
+        }
     }
 
     @PostMapping
@@ -99,17 +95,9 @@ public class AufgabeController {
                             @RequestParam(required = false) List<Long> tagIds,
                             Model model,
                             RedirectAttributes redirectAttributes) {
+        tagsSetzen(aufgabe, tagIds);
         if (result.hasErrors()) {
-            model.addAttribute("projekte", projektService.alleProjekte());
-            model.addAttribute("mitarbeiter", mitarbeiterService.alleMitarbeiter());
-            model.addAttribute("aufgabenStatus", AufgabenStatus.values());
-            model.addAttribute("prioritaeten", Prioritaet.values());
-            model.addAttribute("alleTags", tagService.alleTags());
-            model.addAttribute("aktion", "Neue Aufgabe");
-            return "aufgaben/formular";
-        }
-        if (tagIds != null) {
-            tagIds.stream().map(tagService::findByIdOrThrow).forEach(aufgabe.getTags()::add);
+            return formular("Neue Aufgabe", model);
         }
         aufgabeService.speichern(aufgabe);
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Aufgabe wurde erstellt.");
@@ -119,13 +107,7 @@ public class AufgabeController {
     @GetMapping("/{id}/bearbeiten")
     public String bearbeitenFormular(@PathVariable Long id, Model model) {
         model.addAttribute("aufgabe", aufgabeService.findByIdOrThrow(id));
-        model.addAttribute("projekte", projektService.alleProjekte());
-        model.addAttribute("mitarbeiter", mitarbeiterService.alleMitarbeiter());
-        model.addAttribute("aufgabenStatus", AufgabenStatus.values());
-        model.addAttribute("prioritaeten", Prioritaet.values());
-        model.addAttribute("alleTags", tagService.alleTags());
-        model.addAttribute("aktion", "Aufgabe bearbeiten");
-        return "aufgaben/formular";
+        return formular("Aufgabe bearbeiten", model);
     }
 
     @PostMapping("/{id}")
@@ -135,26 +117,20 @@ public class AufgabeController {
                                 @RequestParam(required = false) List<Long> tagIds,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
-        if (result.hasErrors()) {
-            model.addAttribute("projekte", projektService.alleProjekte());
-            model.addAttribute("mitarbeiter", mitarbeiterService.alleMitarbeiter());
-            model.addAttribute("aufgabenStatus", AufgabenStatus.values());
-            model.addAttribute("prioritaeten", Prioritaet.values());
-            model.addAttribute("alleTags", tagService.alleTags());
-            model.addAttribute("aktion", "Aufgabe bearbeiten");
-            return "aufgaben/formular";
-        }
         Aufgabe aufgabe = aufgabeService.findByIdOrThrow(id);
+        if (result.hasErrors()) {
+            formDaten.setId(id);
+            tagsSetzen(formDaten, tagIds);
+            return formular("Aufgabe bearbeiten", model);
+        }
         aufgabe.setTitel(formDaten.getTitel());
         aufgabe.setBeschreibung(formDaten.getBeschreibung());
         aufgabe.setPrioritaet(formDaten.getPrioritaet());
         aufgabe.setProjekt(formDaten.getProjekt());
         aufgabe.setMitarbeiter(formDaten.getMitarbeiter());
+        aufgabe.setBeginnAm(formDaten.getBeginnAm());
         aufgabe.setFaelligAm(formDaten.getFaelligAm());
-        aufgabe.getTags().clear();
-        if (tagIds != null) {
-            tagIds.stream().map(tagService::findByIdOrThrow).forEach(aufgabe.getTags()::add);
-        }
+        tagsSetzen(aufgabe, tagIds);
         aufgabeService.statusAendern(aufgabe, formDaten.getStatus());
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Aufgabe wurde aktualisiert.");
         return "redirect:/aufgaben/" + id;
@@ -178,9 +154,14 @@ public class AufgabeController {
 
     @PostMapping("/{id}/abhaengigkeit")
     public String abhaengigkeitHinzufuegen(@PathVariable Long id,
-                                           @RequestParam(required = false) Long blockiertVonId) {
+                                           @RequestParam(required = false) Long blockiertVonId,
+                                           RedirectAttributes redirectAttributes) {
         if (blockiertVonId != null) {
-            aufgabeService.abhaengigkeitHinzufuegen(id, blockiertVonId);
+            try {
+                aufgabeService.abhaengigkeitHinzufuegen(id, blockiertVonId);
+            } catch (IllegalStateException e) {
+                redirectAttributes.addFlashAttribute("fehlerMeldung", e.getMessage());
+            }
         }
         return "redirect:/aufgaben/" + id;
     }
@@ -197,16 +178,22 @@ public class AufgabeController {
                                 @RequestParam AufgabenStatus status,
                                 HttpServletRequest request) {
         aufgabeService.statusAendern(id, status);
-        String referer = request.getHeader("Referer");
-        return "redirect:" + (referer != null ? referer : "/aufgaben");
+        return Ruecksprung.zurVorherigenSeite(request, "/aufgaben");
     }
 
-    @PostMapping("/schnell")
-    public String schnellAnlegen(@RequestParam String titel) {
-        if (titel != null && !titel.isBlank()) {
-            aufgabeService.schnellAnlegen(titel);
-        }
-        return "redirect:/aufgaben";
+    /** Für das Kanban-Board: Eine leere Antwort unterscheidet Erfolg eindeutig von einer Login-Seite. */
+    @PostMapping(value = "/{id}/status", headers = "X-Requested-With=XMLHttpRequest")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void statusAendernImBoard(@PathVariable Long id, @RequestParam AufgabenStatus status) {
+        aufgabeService.statusAendern(id, status);
+    }
+
+    /** Für „Mein Tag“ und den Zeitplan; beide Seiten schicken immer den ganzen Zeitraum. */
+    @PostMapping("/{id}/termin")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void terminieren(@PathVariable Long id, @RequestParam(required = false) LocalDate beginnAm,
+                            @RequestParam(required = false) LocalDate faelligAm) {
+        aufgabeService.terminieren(id, beginnAm, faelligAm);
     }
 
     @PostMapping("/{id}/loeschen")
@@ -217,32 +204,20 @@ public class AufgabeController {
     }
 
     @GetMapping("/export")
-    public void csvExport(@ModelAttribute AufgabeFilterDTO filter,
-                          HttpServletResponse response) throws IOException {
-        response.setContentType("text/csv; charset=UTF-8");
-        response.setHeader("Content-Disposition", "attachment; filename=\"aufgaben.csv\"");
-
-        List<Aufgabe> aufgaben = aufgabeService.mitFilter(filter);
-        PrintWriter writer = response.getWriter();
-        writer.println("ID,Titel,Projekt,Mitarbeiter,Priorität,Status,Fällig am,Erstellt am");
-
-        for (Aufgabe a : aufgaben) {
-            writer.println(String.join(";",
-                    String.valueOf(a.getId()),
-                    csv(a.getTitel()),
-                    csv(a.getProjekt() != null ? a.getProjekt().getName() : ""),
-                    csv(a.getMitarbeiter() != null ? a.getMitarbeiter().getVollstaendigerName() : ""),
-                    csv(a.getPrioritaet().getBezeichnung()),
-                    csv(a.getStatus().getBezeichnung()),
-                    a.getFaelligAm() != null ? a.getFaelligAm().toString() : "",
-                    a.getErstelltAm() != null ? a.getErstelltAm().toLocalDate().toString() : ""
-            ));
+    public ResponseEntity<byte[]> csvExport(@ModelAttribute AufgabeFilterDTO filter) {
+        CsvDokument csv = new CsvDokument(
+                "ID", "Titel", "Projekt", "Mitarbeiter", "Priorität", "Status", "Fällig am", "Erstellt am", "Beginn");
+        for (Aufgabe aufgabe : aufgabeService.mitFilter(filter)) {
+            csv.zeile(aufgabe.getId(),
+                    aufgabe.getTitel(),
+                    aufgabe.getProjekt() != null ? aufgabe.getProjekt().getName() : null,
+                    aufgabe.getMitarbeiter() != null ? aufgabe.getMitarbeiter().getVollstaendigerName() : null,
+                    aufgabe.getPrioritaet().getBezeichnung(),
+                    aufgabe.getStatus().getBezeichnung(),
+                    aufgabe.getFaelligAm(),
+                    aufgabe.getErstelltAm(),
+                    aufgabe.getBeginnAm());
         }
-        writer.flush();
-    }
-
-    private String csv(String value) {
-        if (value == null) return "";
-        return "\"" + value.replace("\"", "\"\"") + "\"";
+        return csv.alsDownload("aufgaben.csv");
     }
 }

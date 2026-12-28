@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="de">
 <head><title>Aufgaben</title></head>
 <body>
-<main layout:fragment="content">
+<main layout:fragment="content"
+      th:with="aufgaben=${uebersicht.aufgaben()}, schreiben=${#authorization.expression('hasAnyRole(''ADMIN'',''MANAGER'')')}">
 
     <nav aria-label="breadcrumb" class="mb-3">
         <ol class="breadcrumb">
@@ -18,110 +18,36 @@
     <div class="page-header mb-4 d-flex justify-content-between align-items-center">
         <div>
             <h1 class="page-title">Aufgaben</h1>
-            <p class="text-muted mb-0" th:text="${#lists.size(aufgaben)} + ' Aufgaben'"></p>
+            <p class="text-muted mb-0" th:text="${aufgaben.size()} + (${aufgaben.size()} == 1 ? ' Aufgabe' : ' Aufgaben')"></p>
         </div>
         <div class="d-flex gap-2 flex-wrap justify-content-end page-header-actions">
-            <a th:href="@{/aufgaben}" class="btn btn-primary">
-                <i class="bi bi-list-ul"></i><span class="d-none d-sm-inline ms-1">Liste</span>
-            </a>
-            <a th:href="@{/aufgaben/board}" class="btn btn-outline-secondary">
-                <i class="bi bi-kanban"></i><span class="d-none d-sm-inline ms-1">Board</span>
-            </a>
-            <a th:href="@{/aufgaben/export}" class="btn btn-outline-secondary">
+            <div th:replace="~{aufgaben/filter :: ansichten('liste')}"></div>
+            <a th:href="@{/aufgaben/export}" class="btn btn-outline-secondary" data-mit-filter>
                 <i class="bi bi-download"></i><span class="d-none d-sm-inline ms-1">CSV</span>
             </a>
-            <a th:href="@{/aufgaben/neu}" class="btn btn-primary">
+            <a th:if="${schreiben}" th:href="@{/aufgaben/neu}" class="btn btn-primary">
                 <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Neue Aufgabe</span>
             </a>
         </div>
     </div>
 
     <!-- Schnell-Anlegen -->
-    <div class="card card-custom mb-3" sec:authorize="hasAnyRole('ADMIN','MANAGER')">
-        <div class="card-body py-3">
-            <form th:action="@{/aufgaben/schnell}" method="post" class="d-flex gap-2">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
-                <input type="text" name="titel" class="form-control form-control-sm"
-                       placeholder="Aufgabe schnell anlegen..." required maxlength="200">
-                <button type="submit" class="btn btn-sm btn-primary text-nowrap">
-                    <i class="bi bi-plus-lg me-1"></i>Anlegen
-                </button>
-            </form>
-        </div>
+    <div class="card card-custom mb-3" th:if="${schreiben}">
+        <form th:action="@{/aufgaben/schnell}" method="post" class="card-body py-3">
+            <th:block th:replace="~{fragments/schnelleingabe :: eingabe(@{/aufgaben/schnell/vorschau}, 'Neue Aufgabe',
+                'Angebot schreiben bis Freitag !hoch @Anna #Kunde +Relaunch')}"></th:block>
+        </form>
     </div>
 
-    <!-- Filter -->
-    <div class="card card-custom mb-4">
-        <div class="card-body py-3">
-            <form th:action="@{/aufgaben}" method="get" class="row g-2 align-items-end">
-                <div class="col-6 col-md-2">
-                    <label class="form-label small text-muted mb-1">Team</label>
-                    <select name="teamId" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">Alle</option>
-                        <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.name}"
-                                th:selected="${filter.teamId == team.id}"></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small text-muted mb-1">Mitarbeiter</label>
-                    <select name="mitarbeiterId" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">Alle</option>
-                        <option th:each="ma : ${mitarbeiter}" th:value="${ma.id}"
-                                th:text="${ma.vollstaendigerName}"
-                                th:selected="${filter.mitarbeiterId == ma.id}"></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small text-muted mb-1">Projekt</label>
-                    <select name="projektId" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">Alle</option>
-                        <option th:each="p : ${projekte}" th:value="${p.id}" th:text="${p.name}"
-                                th:selected="${filter.projektId == p.id}"></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small text-muted mb-1">Status</label>
-                    <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">Alle</option>
-                        <option th:each="s : ${aufgabenStatus}" th:value="${s.name()}"
-                                th:text="${s.bezeichnung}"
-                                th:selected="${filter.status == s}"></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small text-muted mb-1">Priorität</label>
-                    <select name="prioritaet" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">Alle</option>
-                        <option th:each="p : ${prioritaeten}" th:value="${p.name()}"
-                                th:text="${p.bezeichnung}"
-                                th:selected="${filter.prioritaet == p}"></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2">
-                    <label class="form-label small text-muted mb-1">Tag</label>
-                    <select name="tagId" class="form-select form-select-sm" onchange="this.form.submit()">
-                        <option value="">Alle</option>
-                        <option th:each="tag : ${tags}" th:value="${tag.id}" th:text="${tag.name}"
-                                th:selected="${filter.tagId == tag.id}"></option>
-                    </select>
-                </div>
-                <div class="col-6 col-md-2 d-flex gap-1 align-self-end"
-                     th:if="${filter.teamId != null or filter.mitarbeiterId != null or filter.projektId != null or filter.status != null or filter.prioritaet != null or #strings.hasText(filter.faelligkeit) or #strings.hasText(filter.suche) or filter.tagId != null}">
-                    <a th:href="@{/aufgaben}" class="btn btn-sm btn-light w-100" title="Filter zurücksetzen">
-                        <i class="bi bi-x-lg me-1"></i>Zurücksetzen
-                    </a>
-                </div>
-            </form>
-        </div>
-    </div>
+    <div th:replace="~{aufgaben/filter :: filterleiste(@{/aufgaben}, true)}"></div>
 
-    <div th:if="${#lists.isEmpty(aufgaben)}" class="empty-state card-custom">
+    <div th:if="${aufgaben.isEmpty()}" class="empty-state card-custom">
         <i class="bi bi-inbox text-muted" style="font-size:3rem"></i>
         <h5 class="mt-3 text-muted">Keine Aufgaben gefunden</h5>
-        <a th:href="@{/aufgaben/neu}" class="btn btn-primary mt-2">Aufgabe anlegen</a>
+        <a th:if="${schreiben}" th:href="@{/aufgaben/neu}" class="btn btn-primary mt-2">Aufgabe anlegen</a>
     </div>
 
-    <div th:unless="${#lists.isEmpty(aufgaben)}" class="card card-custom">
+    <div th:unless="${aufgaben.isEmpty()}" class="card card-custom">
         <div class="table-responsive">
             <table class="table table-hover mb-0">
                 <thead>
@@ -132,7 +58,7 @@
                         <th>Priorität</th>
                         <th>Status</th>
                         <th class="d-none d-sm-table-cell">Fällig</th>
-                        <th class="text-end no-sort">Aktionen</th>
+                        <th th:if="${schreiben}" class="text-end no-sort">Aktionen</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -141,12 +67,11 @@
                         <td class="fw-medium">
                             <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}"
                                th:text="${aufgabe.titel}"
-                               class="text-decoration-none text-dark"></a>
+                               class="text-decoration-none text-body"></a>
                             <div th:if="${!aufgabe.tags.isEmpty()}" class="mt-1 d-flex gap-1 flex-wrap">
                                 <span th:each="tag : ${aufgabe.tags}"
-                                      class="badge rounded-pill"
-                                      style="font-size:0.6rem"
-                                      th:style="'font-size:0.6rem; background-color:' + ${tag.farbe} + '22; color:' + ${tag.farbe}"
+                                      class="badge rounded-pill farbchip"
+                                      th:style="'font-size:0.6rem; --farbe:' + ${tag.farbe}"
                                       th:text="${tag.name}"></span>
                             </div>
                         </td>
@@ -162,17 +87,17 @@
                                th:href="@{/mitarbeiter/{id}(id=${aufgabe.mitarbeiter.id})}"
                                class="d-flex align-items-center gap-1 text-decoration-none">
                                 <span class="avatar-xs"
-                                      th:style="'background-color:' + ${aufgabe.mitarbeiter.team?.farbe ?: '#6366f1'}"
+                                      th:style="'--farbe:' + ${aufgabe.mitarbeiter.farbe}"
                                       th:text="${aufgabe.mitarbeiter.initialen}"></span>
-                                <span class="small text-dark" th:text="${aufgabe.mitarbeiter.vollstaendigerName}"></span>
+                                <span class="small text-body" th:text="${aufgabe.mitarbeiter.vollstaendigerName}"></span>
                             </a>
                             <span th:unless="${aufgabe.mitarbeiter}" class="text-muted">—</span>
                         </td>
-                        <td>
+                        <td th:data-sort="${aufgabe.prioritaet.ordinal()}">
                             <span th:class="'badge rounded-pill bg-' + ${aufgabe.prioritaet.bootstrapKlasse}"
                                   th:text="${aufgabe.prioritaet.bezeichnung}"></span>
                         </td>
-                        <td sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+                        <td th:if="${schreiben}" th:data-sort="${aufgabe.status.ordinal()}">
                             <form th:action="@{/aufgaben/{id}/status(id=${aufgabe.id})}" method="post" class="d-inline">
                                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
                                 <select name="status" class="status-inline-select"
@@ -185,16 +110,16 @@
                                 </select>
                             </form>
                         </td>
-                        <td sec:authorize="hasRole('LESER')">
+                        <td th:unless="${schreiben}" th:data-sort="${aufgabe.status.ordinal()}">
                             <span th:class="'badge rounded-pill bg-' + ${aufgabe.status.bootstrapKlasse}"
                                   th:text="${aufgabe.status.bezeichnung}"></span>
                         </td>
-                        <td class="text-nowrap d-none d-sm-table-cell">
+                        <td class="text-nowrap d-none d-sm-table-cell" th:data-sort="${aufgabe.faelligAm}">
                             <span th:if="${aufgabe.faelligAm}"
                                   th:text="${#temporals.format(aufgabe.faelligAm, 'dd.MM.yy')}"></span>
                             <span th:unless="${aufgabe.faelligAm}" class="text-muted">—</span>
                         </td>
-                        <td class="text-end text-nowrap">
+                        <td th:if="${schreiben}" class="text-end text-nowrap">
                             <a th:href="@{/aufgaben/{id}/bearbeiten(id=${aufgabe.id})}"
                                class="btn btn-xs btn-outline-primary">
                                 <i class="bi bi-pencil"></i>
@@ -209,6 +134,7 @@
             </table>
         </div>
     </div>
+    <p th:replace="~{aufgaben/filter :: langeErledigt}"></p>
 
 </main>
 </body>

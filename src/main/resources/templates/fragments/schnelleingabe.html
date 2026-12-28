@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<body>
+
+<!-- Eingabezeile für ein Formular nach /aufgaben/schnell oder /todos/schnell; vorschau ist die Adresse der Deutung -->
+<th:block th:fragment="eingabe(vorschau, platzhalter, beispiel)">
+    <div class="d-flex gap-2">
+        <input type="text" name="titel" class="form-control" required maxlength="255" autocomplete="off"
+               th:placeholder="${platzhalter}" th:aria-label="${platzhalter}" th:data-schnelleingabe="${vorschau}">
+        <button type="submit" class="btn btn-primary text-nowrap" title="Anlegen">
+            <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Anlegen</span>
+        </button>
+    </div>
+    <div class="schnell-vorschau" aria-live="polite">
+        <span class="small text-muted">Beispiel: <span th:text="${beispiel}"></span></span>
+    </div>
+</th:block>
+
+<!-- Was aus dem Text erkannt wurde -->
+<th:block th:fragment="aufgabe">
+    <span th:if="${aufgabe.titel != text}" class="small fw-semibold text-break" th:text="${aufgabe.titel}"></span>
+    <span th:if="${aufgabe.faelligAm}" class="badge rounded-pill bg-primary">
+        <i class="bi bi-calendar3 me-1"></i><span th:text="${#temporals.format(aufgabe.faelligAm, 'EEE, dd.MM.yyyy')}"></span>
+    </span>
+    <span th:if="${aufgabe.prioritaet}" th:class="'badge rounded-pill bg-' + ${aufgabe.prioritaet.bootstrapKlasse}"
+          th:text="${aufgabe.prioritaet.bezeichnung}"></span>
+    <span th:if="${aufgabe.mitarbeiter}" class="badge rounded-pill farbchip" th:style="'--farbe:' + ${aufgabe.mitarbeiter.farbe}">
+        <i class="bi bi-person-fill me-1"></i><span th:text="${aufgabe.mitarbeiter.vollstaendigerName}"></span>
+    </span>
+    <span th:if="${aufgabe.projekt}" class="badge rounded-pill farbchip" th:style="'--farbe:' + ${aufgabe.projekt.farbe}">
+        <i class="bi bi-folder2-open me-1"></i><span th:text="${aufgabe.projekt.name}"></span>
+    </span>
+    <span th:each="tag : ${aufgabe.tags}" class="badge rounded-pill farbchip" th:style="'--farbe:' + ${tag.farbe}">
+        <i class="bi bi-tag-fill me-1"></i><span th:text="${tag.name}"></span>
+    </span>
+    <th:block th:if="${#lists.isEmpty(vorschlaege)}">
+        <span th:each="angabe : ${unklar}" class="small text-warning"
+              th:text="'„' + ${angabe} + '“ passt zu keinem oder mehreren Einträgen'"></span>
+    </th:block>
+    <button th:each="vorschlag, stelle : ${vorschlaege}" type="button" class="btn btn-xs btn-outline-secondary"
+            th:data-vorschlag="${vorschlag}">
+        <span th:text="${vorschlag}"></span><kbd th:if="${stelle.first}" class="ms-1">Tab</kbd>
+    </button>
+</th:block>
+
+<th:block th:fragment="todo">
+    <span th:if="${todo.titel != text}" class="small fw-semibold text-break" th:text="${todo.titel}"></span>
+    <span th:if="${todo.faelligAm}" class="badge rounded-pill bg-primary">
+        <i class="bi bi-calendar3 me-1"></i><span th:text="${#temporals.format(todo.faelligAm, 'EEE, dd.MM.yyyy')}"></span>
+    </span>
+    <span th:if="${todo.wiederholung.name() != 'KEINE'}" class="badge rounded-pill bg-info">
+        <i class="bi bi-arrow-repeat me-1"></i><span th:text="${todo.wiederholung.bezeichnung}"></span>
+    </span>
+    <span th:if="${todo.prioritaet}" class="badge rounded-pill bg-warning" th:text="'Priorität ' + ${todo.prioritaet}"></span>
+</th:block>
+
+</body>
+</html>

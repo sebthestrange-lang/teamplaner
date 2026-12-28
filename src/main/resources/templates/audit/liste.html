@@ -37,7 +37,7 @@
                 </thead>
                 <tbody>
                     <tr th:each="e : ${eintraege}">
-                        <td class="text-nowrap text-muted small"
+                        <td class="text-nowrap text-muted small" th:data-sort="${e.zeitpunkt}"
                             th:text="${#temporals.format(e.zeitpunkt, 'dd.MM.yyyy HH:mm')}"></td>
                         <td class="d-none d-sm-table-cell" th:text="${e.benutzername}"></td>
                         <td>
@@ -45,7 +45,9 @@
                                 <span th:case="'CREATE'" class="badge bg-success">Erstellt</span>
                                 <span th:case="'UPDATE'" class="badge bg-primary">Geändert</span>
                                 <span th:case="'DELETE'" class="badge bg-danger">Gelöscht</span>
-                                <span th:case="'PASSWORT_RESET'" class="badge bg-warning text-dark">Passwort</span>
+                                <span th:case="'PASSWORT_RESET'" class="badge bg-warning">Passwort zurückgesetzt</span>
+                                <span th:case="'PASSWORT_AENDERUNG'" class="badge bg-warning">Passwort geändert</span>
+                                <span th:case="'UPLOAD'" class="badge bg-info">Hochgeladen</span>
                                 <span th:case="*" class="badge bg-secondary" th:text="${e.aktion}"></span>
                             </span>
                         </td>

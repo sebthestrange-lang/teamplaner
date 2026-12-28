@@ -47,16 +47,22 @@
                         <div class="mb-3">
                             <label for="rolle" class="form-label">Rolle</label>
                             <input type="text" id="rolle" th:field="*{rolle}"
-                                   class="form-control" placeholder="z.B. Senior Developer">
+                                   th:class="'form-control' + (${#fields.hasErrors('rolle')} ? ' is-invalid' : '')"
+                                   placeholder="z.B. Senior Developer">
+                            <div th:if="${#fields.hasErrors('rolle')}" class="invalid-feedback"
+                                 th:errors="*{rolle}"></div>
                         </div>
 
                         <div class="mb-3">
                             <label for="team" class="form-label">Team</label>
-                            <select id="team" th:field="*{team}" class="form-select">
+                            <select id="team" th:field="*{team}"
+                                    th:class="'form-select' + (${#fields.hasErrors('team')} ? ' is-invalid' : '')">
                                 <option value="">Kein Team</option>
                                 <option th:each="t : ${teams}" th:value="${t.id}"
                                         th:text="${t.name}"></option>
                             </select>
+                            <div th:if="${#fields.hasErrors('team')}" class="invalid-feedback"
+                                 th:errors="*{team}"></div>
                         </div>
 
                         <div class="mb-3">
@@ -71,7 +77,10 @@
                         <div class="mb-3">
                             <label for="telefon" class="form-label">Telefon</label>
                             <input type="tel" id="telefon" th:field="*{telefon}"
-                                   class="form-control" placeholder="+49 ...">
+                                   th:class="'form-control' + (${#fields.hasErrors('telefon')} ? ' is-invalid' : '')"
+                                   placeholder="+49 ...">
+                            <div th:if="${#fields.hasErrors('telefon')}" class="invalid-feedback"
+                                 th:errors="*{telefon}"></div>
                         </div>
 
                         <div class="mb-4">

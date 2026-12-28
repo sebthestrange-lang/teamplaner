@@ -36,6 +36,13 @@ public class Benutzer {
     @JoinColumn(name = "organisation_id", nullable = false)
     private Organisation organisation;
 
+    /** Der Mitarbeiter hinter diesem Konto; ihm gehören die Aufgaben auf der Seite „Mein Tag“. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "mitarbeiter_id")
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private Mitarbeiter mitarbeiter;
+
     @Column(name = "dashboard_layout", columnDefinition = "TEXT")
     private String dashboardLayout;
 }

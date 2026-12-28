@@ -6,8 +6,10 @@ import de.teamplaner.service.AufgabeService;
 import de.teamplaner.service.MitarbeiterService;
 import de.teamplaner.service.NotizService;
 import de.teamplaner.service.TeamService;
+import de.teamplaner.util.CsvDokument;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -98,18 +100,20 @@ public class MitarbeiterController {
                                 BindingResult result,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        Mitarbeiter mitarbeiter = mitarbeiterService.findByIdOrThrow(id);
         if (result.hasErrors()) {
+            formDaten.setId(id);
             model.addAttribute("teams", teamService.alleTeams());
             model.addAttribute("aktion", "Mitarbeiter bearbeiten");
             return "mitarbeiter/formular";
         }
-        Mitarbeiter mitarbeiter = mitarbeiterService.findByIdOrThrow(id);
         mitarbeiter.setVorname(formDaten.getVorname());
         mitarbeiter.setNachname(formDaten.getNachname());
         mitarbeiter.setRolle(formDaten.getRolle());
         mitarbeiter.setEmail(formDaten.getEmail());
         mitarbeiter.setTelefon(formDaten.getTelefon());
         mitarbeiter.setTeam(formDaten.getTeam());
+        mitarbeiter.setBenachrichtigungenAktiv(formDaten.isBenachrichtigungenAktiv());
         mitarbeiterService.speichern(mitarbeiter);
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Mitarbeiter wurde aktualisiert.");
         return "redirect:/mitarbeiter/" + id;
@@ -120,5 +124,23 @@ public class MitarbeiterController {
         mitarbeiterService.loeschen(id);
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Mitarbeiter wurde gelöscht.");
         return "redirect:/mitarbeiter";
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> csvExport(@ModelAttribute MitarbeiterFilterDTO filter) {
+        CsvDokument csv = new CsvDokument(
+                "ID", "Vorname", "Nachname", "Rolle", "Team", "E-Mail", "Telefon", "Erinnerungen", "Erstellt am");
+        for (Mitarbeiter mitarbeiter : mitarbeiterService.mitFilter(filter)) {
+            csv.zeile(mitarbeiter.getId(),
+                    mitarbeiter.getVorname(),
+                    mitarbeiter.getNachname(),
+                    mitarbeiter.getRolle(),
+                    mitarbeiter.getTeam() != null ? mitarbeiter.getTeam().getName() : null,
+                    mitarbeiter.getEmail(),
+                    mitarbeiter.getTelefon(),
+                    mitarbeiter.isBenachrichtigungenAktiv() ? "Ja" : "Nein",
+                    mitarbeiter.getErstelltAm());
+        }
+        return csv.alsDownload("mitarbeiter.csv");
     }
 }

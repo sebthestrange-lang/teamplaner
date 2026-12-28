@@ -1,0 +1,25 @@
+<!-- Einträge der Schnellsuche; Aufbau und Tastatursteuerung stehen in fragments/kommando.html und js/kommando.js -->
+<th:block xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+    <section th:each="gruppe : ${gruppen}">
+        <h2 class="kommando-gruppe" th:text="${gruppe.titel}"></h2>
+        <a th:each="treffer : ${gruppe.treffer}" role="option" class="kommando-eintrag" th:href="@{${treffer.adresse}}">
+            <i th:class="'bi bi-' + ${gruppe.icon}"></i>
+            <span class="kommando-text"><span th:text="${treffer.titel}"></span>
+                <small th:if="${treffer.detail}" th:text="${treffer.detail}"></small></span>
+            <span th:if="${treffer.status}" th:class="'badge rounded-pill bg-' + ${treffer.statusKlasse}" th:text="${treffer.status}"></span>
+        </a>
+    </section>
+    <section sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+        <h2 class="kommando-gruppe">Neu anlegen</h2>
+        <button type="button" role="option" class="kommando-eintrag" th:data-anlegen="@{/aufgaben/schnell}">
+            <i class="bi bi-check2-square"></i>
+            <span class="kommando-chips" th:with="text=''">Aufgabe
+                <th:block th:replace="~{fragments/schnelleingabe :: aufgabe}"></th:block></span>
+        </button>
+        <button type="button" role="option" class="kommando-eintrag" th:data-anlegen="@{/todos/schnell}">
+            <i class="bi bi-list-check"></i>
+            <span class="kommando-chips" th:with="text=''">Todo
+                <th:block th:replace="~{fragments/schnelleingabe :: todo}"></th:block></span>
+        </button>
+    </section>
+</th:block>

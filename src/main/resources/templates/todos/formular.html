@@ -54,7 +54,9 @@
                             <div class="col-sm-4">
                                 <label for="faelligAm" class="form-label">Fällig am</label>
                                 <input type="date" id="faelligAm" th:field="*{faelligAm}"
-                                       class="form-control">
+                                       th:class="'form-control' + (${#fields.hasErrors('faelligAm')} ? ' is-invalid' : '')">
+                                <div th:if="${#fields.hasErrors('faelligAm')}" class="invalid-feedback"
+                                     th:errors="*{faelligAm}"></div>
                             </div>
                             <div class="col-sm-4">
                                 <label for="wiederholung" class="form-label">Wiederholung</label>

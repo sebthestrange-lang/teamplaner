@@ -11,13 +11,17 @@ import de.teamplaner.model.enums.AufgabenStatus;
 import de.teamplaner.repository.AufgabeRepository;
 import de.teamplaner.repository.ProjektRepository;
 import de.teamplaner.specification.ProjektSpecification;
+import de.teamplaner.specification.Textsuche;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -42,18 +46,12 @@ public class ProjektService {
     }
 
     public List<Projekt> alleProjekte() {
-        return projektRepository.findAll(byOrg());
+        return projektRepository.findAll(byOrg(), Sort.by("name"));
     }
 
-    public List<Projekt> suchen(String q) {
-        if (q == null || q.isBlank()) return List.of();
-        String muster = "%" + q.toLowerCase() + "%";
-        return projektRepository.findAll(byOrg().and(
-            (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("name")), muster),
-                cb.like(cb.lower(root.get("beschreibung")), muster)
-            )
-        ));
+    public List<Projekt> suchen(String text) {
+        if (!StringUtils.hasText(text)) return List.of();
+        return projektRepository.findAll(byOrg().and(Textsuche.inFeldern(text, "name", "beschreibung")));
     }
 
     public List<Projekt> mitFilter(ProjektFilterDTO filter) {
@@ -118,7 +116,10 @@ public class ProjektService {
         return statistik;
     }
 
-    public long anzahl() {
-        return projektRepository.countByStatus(de.teamplaner.model.enums.ProjektStatus.AKTIV);
+    /** Projekte mit Fälligkeit im Zeitraum, beide Tage eingeschlossen. */
+    public List<Projekt> faelligZwischen(LocalDate von, LocalDate bis) {
+        Specification<Projekt> spec = byOrg().and(
+                (root, query, cb) -> cb.between(root.get("faelligAm"), von, bis));
+        return projektRepository.findAll(spec, Sort.by("name"));
     }
 }

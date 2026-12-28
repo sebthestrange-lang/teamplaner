@@ -14,15 +14,38 @@
     </nav>
 
     <div class="row justify-content-center">
-        <div class="col-lg-6">
+        <div class="col-lg-8">
+
+            <!-- Nach dem Hochladen: Import von Hand -->
+            <div th:if="${sicherungsdatei}" class="card card-custom border-warning mb-4">
+                <div class="card-header-custom">
+                    <h5 class="mb-0"><i class="bi bi-exclamation-triangle me-2 text-warning"></i>Noch nicht wiederhergestellt</h5>
+                </div>
+                <div class="card-body">
+                    <p>Die Datei liegt jetzt auf dem Server. So wird sie eingespielt (im Startverzeichnis der App):</p>
+                    <ol class="mb-0">
+                        <li>App stoppen.</li>
+                        <li><code>data/teamplaner.mv.db</code> umbenennen – das ist der bisherige Datenstand.</li>
+                        <li>
+                            Sicherung einspielen:
+                            <pre class="bg-body-tertiary border rounded p-2 my-2 small"><code th:text="|java -cp target/teamplaner-1.0.0-SNAPSHOT.jar &quot;-Dloader.main=org.h2.tools.RunScript&quot; org.springframework.boot.loader.launch.PropertiesLauncher -url jdbc:h2:./data/teamplaner -user sa -script ${sicherungsdatei}|"></code></pre>
+                        </li>
+                        <li>App wieder starten.</li>
+                    </ol>
+                </div>
+            </div>
+
             <div class="card card-custom">
                 <div class="card-header-custom">
                     <h5 class="mb-0">Daten sichern / wiederherstellen</h5>
                 </div>
                 <div class="card-body">
+                    <p class="text-muted small">
+                        Die Sicherung enthält alle Organisationen samt Benutzerkonten und sollte entsprechend geschützt aufbewahrt werden.
+                    </p>
                     <form th:action="@{/admin/backup/create}" method="post">
                         <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-download"></i> Backup erstellen und herunterladen
+                            <i class="bi bi-download me-1"></i>Backup erstellen und herunterladen
                         </button>
                     </form>
 
@@ -30,8 +53,9 @@
 
                     <form th:action="@{/admin/backup/restore}" method="post" enctype="multipart/form-data" class="mt-3">
                         <div class="mb-3">
-                            <label for="file" class="form-label">SQL-Datei hochladen</label>
-                            <input type="file" id="file" name="file" class="form-control">
+                            <label for="file" class="form-label">Sicherung hochladen</label>
+                            <input type="file" id="file" name="file" class="form-control" accept=".sql" required>
+                            <div class="form-text">Das Hochladen ändert noch keine Daten. Danach erscheint die Anleitung zum Einspielen.</div>
                         </div>
                         <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-warning">Hochladen</button>

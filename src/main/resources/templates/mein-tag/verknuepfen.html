@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout}"
+      lang="de">
+<head><title>Mein Tag</title></head>
+<body>
+<main layout:fragment="content">
+
+    <div class="page-header mb-4">
+        <h1 class="page-title" th:text="${gruss} + ', ' + ${benutzer.anzeigename}"></h1>
+        <p class="text-muted mb-0" th:text="${#temporals.format(heute, 'EEEE, d. MMMM yyyy')}"></p>
+    </div>
+
+    <div class="card card-custom" style="max-width:520px">
+        <div class="card-header-custom">
+            <h5 class="mb-0"><i class="bi bi-person-badge me-2"></i>Wer bist du?</h5>
+        </div>
+        <div class="card-body p-4">
+            <form th:unless="${#lists.isEmpty(mitarbeiter)}" th:action="@{/profil/mitarbeiter}" method="post">
+                <label for="mitarbeiter" class="form-label">Wähle deinen Eintrag in der Mitarbeiterliste. Danach steht hier,
+                    was für dich ansteht.</label>
+                <div class="d-flex gap-2">
+                    <select id="mitarbeiter" name="mitarbeiter" class="form-select" required>
+                        <option value="">Bitte wählen</option>
+                        <option th:each="m : ${mitarbeiter}" th:value="${m.id}" th:text="${m.vollstaendigerName}"
+                                th:selected="${m == vorschlag}"></option>
+                    </select>
+                    <button type="submit" class="btn btn-primary text-nowrap">Das bin ich</button>
+                </div>
+                <div class="form-text">Das lässt sich jederzeit in deinem Profil ändern.</div>
+            </form>
+            <th:block th:if="${#lists.isEmpty(mitarbeiter)}">
+                <p class="mb-0">Es gibt noch keine Mitarbeiter, denen Aufgaben zugewiesen werden könnten.</p>
+                <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:href="@{/mitarbeiter/neu}" class="btn btn-primary mt-3">
+                    <i class="bi bi-plus-lg me-1"></i>Neuer Mitarbeiter
+                </a>
+            </th:block>
+        </div>
+    </div>
+
+</main>
+</body>
+</html>

@@ -7,12 +7,15 @@ import de.teamplaner.model.Mitarbeiter;
 import de.teamplaner.model.Team;
 import de.teamplaner.repository.MitarbeiterRepository;
 import de.teamplaner.specification.MitarbeiterSpecification;
+import de.teamplaner.specification.Textsuche;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,19 +36,12 @@ public class MitarbeiterService {
     }
 
     public List<Mitarbeiter> alleMitarbeiter() {
-        return mitarbeiterRepository.findAll(byOrg());
+        return mitarbeiterRepository.findAll(byOrg(), Sort.by("vorname", "nachname"));
     }
 
-    public List<Mitarbeiter> suchen(String q) {
-        if (q == null || q.isBlank()) return List.of();
-        String muster = "%" + q.toLowerCase() + "%";
-        return mitarbeiterRepository.findAll(byOrg().and(
-            (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("vorname")), muster),
-                cb.like(cb.lower(root.get("nachname")), muster),
-                cb.like(cb.lower(root.get("email")), muster)
-            )
-        ));
+    public List<Mitarbeiter> suchen(String text) {
+        if (!StringUtils.hasText(text)) return List.of();
+        return mitarbeiterRepository.findAll(byOrg().and(Textsuche.inFeldern(text, "vorname", "nachname", "email")));
     }
 
     public List<Mitarbeiter> mitFilter(MitarbeiterFilterDTO filter) {
@@ -97,9 +93,13 @@ public class MitarbeiterService {
         log.debug("Mitarbeiter {} dem Team {} zugewiesen", mitarbeiter.getVollstaendigerName(), team.getName());
     }
 
+    /** Entfernt den Mitarbeiter aus genau diesem Team; gehört er nicht (mehr) dazu, bleibt alles, wie es ist. */
     @Transactional
-    public void ausTeamEntfernen(Long mitarbeiterId) {
+    public void ausTeamEntfernen(Long mitarbeiterId, Team team) {
         Mitarbeiter mitarbeiter = findByIdOrThrow(mitarbeiterId);
+        if (!team.equals(mitarbeiter.getTeam())) {
+            throw new IllegalStateException(mitarbeiter.getVollstaendigerName() + " gehört nicht zum Team " + team.getName() + ".");
+        }
         mitarbeiter.setTeam(null);
         mitarbeiterRepository.save(mitarbeiter);
         log.debug("Mitarbeiter {} aus Team entfernt", mitarbeiter.getVollstaendigerName());

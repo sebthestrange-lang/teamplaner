@@ -2,6 +2,7 @@ package de.teamplaner.controller;
 
 import java.util.List;
 
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -20,6 +21,7 @@ import de.teamplaner.model.enums.ProjektStatus;
 import de.teamplaner.service.AufgabeService;
 import de.teamplaner.service.ProjektService;
 import de.teamplaner.service.TeamService;
+import de.teamplaner.util.CsvDokument;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -104,13 +106,14 @@ public class ProjektController {
                                 BindingResult result,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        Projekt projekt = projektService.findByIdOrThrow(id);
         if (result.hasErrors()) {
+            formDaten.setId(id);
             model.addAttribute("teams", teamService.alleTeams());
             model.addAttribute("projektStatus", ProjektStatus.values());
             model.addAttribute("aktion", "Projekt bearbeiten");
             return "projekte/formular";
         }
-        Projekt projekt = projektService.findByIdOrThrow(id);
         projekt.setName(formDaten.getName());
         projekt.setBeschreibung(formDaten.getBeschreibung());
         projekt.setStatus(formDaten.getStatus());
@@ -128,5 +131,22 @@ public class ProjektController {
         projektService.loeschen(id);
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Projekt wurde gelöscht.");
         return "redirect:/projekte";
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> csvExport(@ModelAttribute ProjektFilterDTO filter) {
+        CsvDokument csv = new CsvDokument(
+                "ID", "Name", "Beschreibung", "Team", "Status", "Fällig am", "PM-Link", "Erstellt am");
+        for (Projekt projekt : projektService.mitFilter(filter)) {
+            csv.zeile(projekt.getId(),
+                    projekt.getName(),
+                    projekt.getBeschreibung(),
+                    projekt.getTeam() != null ? projekt.getTeam().getName() : null,
+                    projekt.getStatus().getBezeichnung(),
+                    projekt.getFaelligAm(),
+                    projekt.getPmLink(),
+                    projekt.getErstelltAm());
+        }
+        return csv.alsDownload("projekte.csv");
     }
 }

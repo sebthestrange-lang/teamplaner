@@ -32,13 +32,13 @@
                     <tr>
                         <th>Name</th>
                         <th>Erstellt am</th>
-                        <th class="text-end">Aktionen</th>
+                        <th class="text-end no-sort">Aktionen</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr th:each="org : ${organisationen}">
                         <td class="fw-medium" th:text="${org.name}"></td>
-                        <td th:text="${#temporals.format(org.erstelltAm, 'dd.MM.yyyy')}"></td>
+                        <td th:data-sort="${org.erstelltAm}" th:text="${#temporals.format(org.erstelltAm, 'dd.MM.yyyy')}"></td>
                         <td class="text-end">
                             <a th:href="@{/organisationen/{id}/bearbeiten(id=${org.id})}"
                                class="btn btn-sm btn-outline-primary me-1">

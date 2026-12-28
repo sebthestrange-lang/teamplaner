@@ -5,13 +5,17 @@ import de.teamplaner.model.Benutzer;
 import de.teamplaner.model.enums.Rolle;
 import de.teamplaner.service.BenutzerService;
 import de.teamplaner.service.OrganisationService;
+import de.teamplaner.service.PasswortRegeln;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.util.StringUtils;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.Optional;
 
 @Controller
 @RequestMapping("/benutzer")
@@ -32,10 +36,21 @@ public class BenutzerController {
         BenutzerFormDTO dto = new BenutzerFormDTO();
         dto.setAktiv(true);
         model.addAttribute("benutzerForm", dto);
+        return neuanlageFormular(model);
+    }
+
+    private String neuanlageFormular(Model model) {
         model.addAttribute("rollen", Rolle.values());
         model.addAttribute("organisationen", organisationService.alle());
         model.addAttribute("aktion", "Neuer Benutzer");
         model.addAttribute("istNeu", true);
+        return "benutzer/formular";
+    }
+
+    private String aenderungsFormular(Model model) {
+        model.addAttribute("rollen", Rolle.values());
+        model.addAttribute("aktion", "Benutzer bearbeiten");
+        model.addAttribute("istNeu", false);
         return "benutzer/formular";
     }
 
@@ -44,25 +59,24 @@ public class BenutzerController {
                             BindingResult result,
                             Model model,
                             RedirectAttributes redirectAttributes) {
-        if (!result.hasErrors()) {
-            if (dto.getPasswort() == null || dto.getPasswort().isBlank()) {
-                result.rejectValue("passwort", "passwort.required", "Passwort ist erforderlich.");
-            } else if (dto.getPasswort().length() < 8) {
-                result.rejectValue("passwort", "passwort.tooShort", "Passwort muss mindestens 8 Zeichen haben.");
-            } else if (!dto.getPasswort().equals(dto.getPasswortBestaetigung())) {
-                result.rejectValue("passwortBestaetigung", "passwort.mismatch", "Passwörter stimmen nicht überein.");
-            }
+        if (dto.getOrganisationId() == null) {
+            result.rejectValue("organisationId", "organisation.fehlt", "Bitte eine Organisation auswählen.");
         }
+        if (!result.hasFieldErrors("benutzername") && benutzerService.istBenutzernameVergeben(dto.getBenutzername())) {
+            result.rejectValue("benutzername", "benutzername.vergeben", "Dieser Benutzername ist bereits vergeben.");
+        }
+        passwortPruefen(dto, result);
         if (result.hasErrors()) {
-            model.addAttribute("rollen", Rolle.values());
-            model.addAttribute("organisationen", organisationService.alle());
-            model.addAttribute("aktion", "Neuer Benutzer");
-            model.addAttribute("istNeu", true);
-            return "benutzer/formular";
+            return neuanlageFormular(model);
         }
         benutzerService.speichern(dto, null);
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Benutzer '" + dto.getBenutzername() + "' wurde angelegt.");
         return "redirect:/benutzer";
+    }
+
+    private void passwortPruefen(BenutzerFormDTO dto, BindingResult result) {
+        PasswortRegeln.verstoss(dto.getPasswort(), dto.getPasswortBestaetigung())
+                .ifPresent(meldung -> result.rejectValue("passwort", "passwort.ungueltig", meldung));
     }
 
     @GetMapping("/{id}/bearbeiten")
@@ -75,10 +89,7 @@ public class BenutzerController {
         dto.setRolle(benutzer.getRolle());
         dto.setAktiv(benutzer.isAktiv());
         model.addAttribute("benutzerForm", dto);
-        model.addAttribute("rollen", Rolle.values());
-        model.addAttribute("aktion", "Benutzer bearbeiten");
-        model.addAttribute("istNeu", false);
-        return "benutzer/formular";
+        return aenderungsFormular(model);
     }
 
     @PostMapping("/{id}")
@@ -87,28 +98,18 @@ public class BenutzerController {
                                 BindingResult result,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
-        if (!result.hasErrors() && org.springframework.util.StringUtils.hasText(dto.getPasswort())) {
-            if (dto.getPasswort().length() < 8) {
-                result.rejectValue("passwort", "passwort.tooShort", "Passwort muss mindestens 8 Zeichen haben.");
-            } else if (!dto.getPasswort().equals(dto.getPasswortBestaetigung())) {
-                result.rejectValue("passwortBestaetigung", "passwort.mismatch", "Passwörter stimmen nicht überein.");
-            }
+        if (StringUtils.hasLength(dto.getPasswort())) {
+            passwortPruefen(dto, result);
         }
         if (result.hasErrors()) {
-            model.addAttribute("rollen", Rolle.values());
-            model.addAttribute("aktion", "Benutzer bearbeiten");
-            model.addAttribute("istNeu", false);
-            return "benutzer/formular";
+            return aenderungsFormular(model);
         }
         Benutzer existing = benutzerService.findByIdOrThrow(id);
         try {
             benutzerService.speichern(dto, existing);
         } catch (IllegalStateException e) {
             result.reject("benutzer.selbst", e.getMessage());
-            model.addAttribute("rollen", Rolle.values());
-            model.addAttribute("aktion", "Benutzer bearbeiten");
-            model.addAttribute("istNeu", false);
-            return "benutzer/formular";
+            return aenderungsFormular(model);
         }
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Benutzer wurde aktualisiert.");
         return "redirect:/benutzer";
@@ -126,20 +127,11 @@ public class BenutzerController {
                                  @RequestParam String passwortBestaetigung,
                                  Model model,
                                  RedirectAttributes redirectAttributes) {
-        de.teamplaner.model.Benutzer benutzer = benutzerService.findByIdOrThrow(id);
-        if (neuesPasswort == null || neuesPasswort.isBlank()) {
+        Benutzer benutzer = benutzerService.findByIdOrThrow(id);
+        Optional<String> verstoss = PasswortRegeln.verstoss(neuesPasswort, passwortBestaetigung);
+        if (verstoss.isPresent()) {
             model.addAttribute("benutzer", benutzer);
-            model.addAttribute("fehler", "Passwort darf nicht leer sein.");
-            return "benutzer/passwort";
-        }
-        if (neuesPasswort.length() < 8) {
-            model.addAttribute("benutzer", benutzer);
-            model.addAttribute("fehler", "Passwort muss mindestens 8 Zeichen haben.");
-            return "benutzer/passwort";
-        }
-        if (!neuesPasswort.equals(passwortBestaetigung)) {
-            model.addAttribute("benutzer", benutzer);
-            model.addAttribute("fehler", "Passwörter stimmen nicht überein.");
+            model.addAttribute("fehler", verstoss.get());
             return "benutzer/passwort";
         }
         benutzerService.passwortSetzen(id, neuesPasswort);

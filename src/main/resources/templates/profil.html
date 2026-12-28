@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="de">
+<head><title>Profil</title></head>
+<body>
+<main layout:fragment="content">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">Dashboard</a></li>
+            <li class="breadcrumb-item active">Profil</li>
+        </ol>
+    </nav>
+
+    <div class="page-header mb-4">
+        <h1 class="page-title" th:text="${benutzer.anzeigename}"></h1>
+        <p class="text-muted mb-0">
+            <span th:text="${benutzer.benutzername}"></span> &middot;
+            <span th:switch="${benutzer.rolle.name()}">
+                <span th:case="'ADMIN'">Admin</span>
+                <span th:case="'MANAGER'">Manager</span>
+                <span th:case="'LESER'">Leser</span>
+            </span> &middot;
+            <span th:text="${benutzer.organisation.name}"></span>
+        </p>
+    </div>
+
+    <div class="card card-custom mb-4" style="max-width:480px">
+        <div class="card-header-custom">
+            <h5 class="mb-0"><i class="bi bi-person-badge me-2"></i>Mein Eintrag als Mitarbeiter</h5>
+        </div>
+        <form th:action="@{/profil/mitarbeiter}" method="post" class="card-body p-4">
+            <label for="mitarbeiter" class="form-label">Mitarbeiter</label>
+            <div class="d-flex gap-2">
+                <select id="mitarbeiter" name="mitarbeiter" class="form-select">
+                    <option value="">Nicht verknüpft</option>
+                    <option th:each="m : ${mitarbeiter}" th:value="${m.id}" th:text="${m.vollstaendigerName}"
+                            th:selected="${m == benutzer.mitarbeiter}"></option>
+                </select>
+                <button type="submit" class="btn btn-outline-primary">Speichern</button>
+            </div>
+            <div class="form-text">Bestimmt, wessen Aufgaben auf der Seite
+                <a th:href="@{/mein-tag}">Mein Tag</a> stehen und wer mit „@ich“ gemeint ist.</div>
+        </form>
+    </div>
+
+    <div class="card card-custom" style="max-width:480px">
+        <div class="card-header-custom">
+            <h5 class="mb-0"><i class="bi bi-key me-2"></i>Passwort ändern</h5>
+        </div>
+        <div class="card-body p-4">
+            <form th:action="@{/profil/passwort}" th:object="${passwortForm}" method="post">
+                <div class="mb-3">
+                    <label for="aktuellesPasswort" class="form-label">Aktuelles Passwort <span class="text-danger">*</span></label>
+                    <input type="password" id="aktuellesPasswort" th:field="*{aktuellesPasswort}"
+                           th:class="'form-control' + (${#fields.hasErrors('aktuellesPasswort')} ? ' is-invalid' : '')"
+                           autocomplete="current-password" required>
+                    <div th:if="${#fields.hasErrors('aktuellesPasswort')}" class="invalid-feedback"
+                         th:errors="*{aktuellesPasswort}"></div>
+                </div>
+                <div class="mb-3">
+                    <label for="neuesPasswort" class="form-label">Neues Passwort <span class="text-danger">*</span></label>
+                    <input type="password" id="neuesPasswort" th:field="*{neuesPasswort}"
+                           th:class="'form-control' + (${#fields.hasErrors('neuesPasswort')} ? ' is-invalid' : '')"
+                           autocomplete="new-password" required minlength="8">
+                    <div th:if="${#fields.hasErrors('neuesPasswort')}" class="invalid-feedback"
+                         th:errors="*{neuesPasswort}"></div>
+                    <div class="form-text">Mindestens 8 Zeichen. Andere Geräte werden danach abgemeldet.</div>
+                </div>
+                <div class="mb-4">
+                    <label for="passwortBestaetigung" class="form-label">Bestätigung <span class="text-danger">*</span></label>
+                    <input type="password" id="passwortBestaetigung" th:field="*{passwortBestaetigung}"
+                           class="form-control" autocomplete="new-password" required>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg me-1"></i>Passwort ändern
+                </button>
+            </form>
+        </div>
+    </div>
+
+</main>
+</body>
+</html>

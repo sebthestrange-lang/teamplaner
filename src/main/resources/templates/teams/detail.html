@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="de">
 <head><title th:text="${team.name}">Team</title></head>
@@ -29,7 +30,7 @@
                 </small>
             </div>
         </div>
-        <div class="d-flex gap-2">
+        <div sec:authorize="hasAnyRole('ADMIN','MANAGER')" class="d-flex gap-2">
             <a th:href="@{/teams/{id}/bearbeiten(id=${team.id})}" class="btn btn-outline-primary">
                 <i class="bi bi-pencil me-1"></i>Bearbeiten
             </a>
@@ -92,7 +93,7 @@
                               class="badge rounded-pill bg-primary-soft text-primary ms-1"
                               th:text="${#lists.size(mitarbeiter)}"></span>
                     </h5>
-                    <a th:href="@{/mitarbeiter/neu}" class="btn btn-sm btn-outline-primary"
+                    <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:href="@{/mitarbeiter/neu}" class="btn btn-sm btn-outline-primary"
                        title="Neuen Mitarbeiter anlegen">
                         <i class="bi bi-person-plus-fill me-1"></i>Neu
                     </a>
@@ -108,18 +109,18 @@
                     <li th:each="ma : ${mitarbeiter}" class="list-group-item px-3 py-2">
                         <div class="d-flex align-items-center gap-3">
                             <div class="avatar-sm flex-shrink-0"
-                                 th:style="'background-color:' + ${team.farbe}"
+                                 th:style="'--farbe:' + ${team.farbe}"
                                  th:text="${ma.initialen}"></div>
                             <div class="flex-grow-1">
                                 <div class="fw-medium">
                                     <a th:href="@{/mitarbeiter/{id}(id=${ma.id})}"
                                        th:text="${ma.vollstaendigerName}"
-                                       class="text-decoration-none text-dark"></a>
+                                       class="text-decoration-none text-body"></a>
                                 </div>
                                 <small class="text-muted" th:text="${ma.rolle ?: '—'}"></small>
                             </div>
                             <!-- Entfernen-Button -->
-                            <form th:action="@{/teams/{tid}/mitarbeiter/{mid}/entfernen(tid=${team.id},mid=${ma.id})}"
+                            <form sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:action="@{/teams/{tid}/mitarbeiter/{mid}/entfernen(tid=${team.id},mid=${ma.id})}"
                                   method="post" class="flex-shrink-0">
                                 <button type="submit"
                                         class="btn btn-xs btn-outline-danger"
@@ -133,11 +134,11 @@
                 </ul>
 
                 <!-- Mitarbeiter zuweisen -->
-                <div th:if="${!#lists.isEmpty(verfuegbareMitarbeiter)}"
+                <div sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:if="${!#lists.isEmpty(verfuegbareMitarbeiter)}"
                      class="card-footer-custom border-top">
                     <form th:action="@{/teams/{id}/mitarbeiter/zuweisen(id=${team.id})}"
                           method="post" class="d-flex gap-2">
-                        <select name="mitarbeiterId" class="form-select form-select-sm">
+                        <select name="mitarbeiterId" class="form-select form-select-sm" required>
                             <option value="" disabled selected>Mitarbeiter auswählen…</option>
                             <option th:each="ma : ${verfuegbareMitarbeiter}"
                                     th:value="${ma.id}"
@@ -150,7 +151,7 @@
                     </form>
                 </div>
 
-                <div th:if="${#lists.isEmpty(verfuegbareMitarbeiter)}"
+                <div sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:if="${#lists.isEmpty(verfuegbareMitarbeiter)}"
                      class="card-footer-custom text-muted small text-center py-2">
                     <i class="bi bi-check-circle me-1 text-success"></i>
                     Keine Mitarbeiter ohne Team verfügbar
@@ -168,7 +169,7 @@
                               class="badge rounded-pill bg-primary-soft text-primary ms-1"
                               th:text="${#lists.size(projekte)}"></span>
                     </h5>
-                    <a th:href="@{/projekte/neu}" class="btn btn-sm btn-outline-primary">
+                    <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:href="@{/projekte/neu}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-plus-lg"></i>
                     </a>
                 </div>
@@ -181,7 +182,7 @@
                         <div class="d-flex justify-content-between align-items-center">
                             <a th:href="@{/projekte/{id}(id=${projekt.id})}"
                                th:text="${projekt.name}"
-                               class="text-decoration-none text-dark fw-medium"></a>
+                               class="text-decoration-none text-body fw-medium"></a>
                             <span th:class="'badge rounded-pill bg-' + ${projekt.status.bootstrapKlasse}"
                                   th:text="${projekt.status.bezeichnung}"></span>
                         </div>

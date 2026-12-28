@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="de">
+<head><title>Mein Tag</title></head>
+<body>
+<main layout:fragment="content"
+      th:with="schreiben=${#authorization.expression('hasAnyRole(''ADMIN'',''MANAGER'')')},
+               offen=${meinTag.offenHeute()}, fertig=${#lists.size(meinTag.heuteErledigt)}">
+
+    <div class="page-header mb-4 d-flex flex-nowrap gap-3 justify-content-between align-items-center" data-frisch="kopf">
+        <div>
+            <h1 class="page-title" th:text="${gruss} + ', ' + ${ich.vorname}"></h1>
+            <p class="text-muted mb-0">
+                <span th:text="${#temporals.format(heute, 'EEEE, d. MMMM yyyy')}"></span> &middot;
+                <span th:text="${offen > 1 ? 'noch ' + offen + ' Aufgaben für heute' : (offen == 1 ? 'noch eine Aufgabe für heute'
+                               : (fertig > 0 ? 'für heute ist alles erledigt' : 'heute ist nichts fällig'))}"></span>
+            </p>
+        </div>
+        <div th:if="${offen + fertig > 0}" class="tag-ring" role="img"
+             th:style="'--anteil:' + ${#numbers.formatDecimal(fertig * 1.0 / (offen + fertig), 1, 'NONE', 3, 'POINT')}"
+             th:aria-label="${fertig} + ' von ' + ${offen + fertig} + ' Aufgaben für heute erledigt'">
+            <i th:if="${offen == 0}" class="bi bi-check-lg"></i>
+            <span th:if="${offen > 0}" th:text="${fertig} + '/' + ${offen + fertig}"></span>
+        </div>
+    </div>
+
+    <!-- Schnell-Anlegen: ohne weitere Angaben für mich und für heute -->
+    <div th:if="${schreiben}" class="card card-custom mb-4">
+        <form th:action="@{/aufgaben/schnell}" method="post" class="card-body py-3">
+            <input type="hidden" name="mitarbeiter" th:value="${ich.id}">
+            <input type="hidden" name="faelligAm" th:value="${heute}">
+            <th:block th:replace="~{fragments/schnelleingabe :: eingabe(@{/aufgaben/schnell/vorschau},
+                'Neue Aufgabe für mich, heute', 'Angebot nachfassen !hoch – oder an einem anderen Tag: Folien vorbereiten Freitag')}"></th:block>
+        </form>
+    </div>
+
+    <div class="row g-4" data-frisch="inhalt">
+        <div class="col-lg-8">
+
+            <div th:if="${offen == 0}" class="card card-custom mb-3">
+                <div class="empty-state py-4">
+                    <i th:class="'bi fs-1 ' + (${fertig > 0} ? 'bi-emoji-sunglasses text-success' : 'bi-cup-hot')"></i>
+                    <h2 class="h6 mt-3 mb-1" th:text="${fertig > 0 ? 'Geschafft! Für heute ist alles erledigt.' : 'Heute ist nichts fällig.'}"></h2>
+                    <span th:if="${!meinTag.abschnitte.isEmpty()}" class="small">Wenn du magst, zieh etwas von unten vor.</span>
+                    <span th:if="${meinTag.abschnitte.isEmpty()}" class="small">Dir sind keine offenen Aufgaben zugewiesen.</span>
+                </div>
+            </div>
+
+            <section th:each="abschnitt : ${meinTag.abschnitte}" class="card card-custom mb-3">
+                <div class="card-header-custom d-flex align-items-center gap-2">
+                    <h2 class="h6 mb-0">
+                        <i th:class="'bi me-2 bi-' + ${abschnitt.key.bootstrapIcon} + ' text-' + ${abschnitt.key.bootstrapKlasse}"></i><span
+                            th:text="${abschnitt.key.bezeichnung}"></span>
+                    </h2>
+                    <span th:class="'badge rounded-pill bg-' + ${abschnitt.key.bootstrapKlasse}"
+                          th:text="${#lists.size(abschnitt.value)}"></span>
+                </div>
+                <ul class="tag-liste">
+                    <li th:each="eintrag : ${abschnitt.value}" th:with="aufgabe=${eintrag.aufgabe}"
+                        class="tag-zeile" th:data-gleiten="'aufgabe-' + ${aufgabe.id}">
+                        <button th:if="${schreiben}" type="button" class="tag-haken" data-aendern="sammeln"
+                                th:data-adresse="@{/aufgaben/{id}/status(id=${aufgabe.id})}"
+                                data-daten="status=ABGESCHLOSSEN" th:data-zurueck="'status=' + ${aufgabe.status.name()}"
+                                th:data-text="'„' + ${aufgabe.titel} + '“ ist erledigt.'"
+                                title="Als erledigt abhaken" th:aria-label="'„' + ${aufgabe.titel} + '“ abhaken'">
+                            <i class="bi bi-check-lg"></i>
+                        </button>
+                        <div class="tag-inhalt">
+                            <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}" class="tag-titel" th:text="${aufgabe.titel}"></a>
+                            <div class="tag-angaben">
+                                <span th:if="${aufgabe.status.name() == 'IN_BEARBEITUNG'}" class="badge rounded-pill bg-primary">
+                                    <i class="bi bi-arrow-repeat me-1"></i>In Bearbeitung</span>
+                                <span th:if="${aufgabe.prioritaet.ordinal() > 1}"
+                                      th:class="'badge rounded-pill bg-' + ${aufgabe.prioritaet.bootstrapKlasse}"
+                                      th:text="${aufgabe.prioritaet.bezeichnung}"></span>
+                                <span th:if="${aufgabe.faelligAm != null and aufgabe.faelligAm != heute}"
+                                      th:class="${abschnitt.key.name() == 'UEBERFAELLIG'} ? 'text-danger fw-medium' : ''">
+                                    <i class="bi bi-calendar3 me-1"></i><span
+                                        th:text="${#temporals.format(aufgabe.faelligAm, 'EEE, dd.MM.')}"></span></span>
+                                <span th:if="${aufgabe.projekt}" class="text-truncate">
+                                    <i class="bi bi-folder2-open me-1"></i><span th:text="${aufgabe.projekt.name}"></span></span>
+                            </div>
+                            <div th:each="vorher : ${eintrag.wartetAuf}" class="tag-hinweis text-warning">
+                                <i class="bi bi-hourglass-split me-1"></i>Wartet auf
+                                <a th:href="@{/aufgaben/{id}(id=${vorher.id})}" th:text="${vorher.titel}"></a>
+                                <span th:if="${vorher.mitarbeiter != null and vorher.mitarbeiter != ich}"
+                                      th:text="'(' + ${vorher.mitarbeiter.vollstaendigerName} + ')'"></span>
+                            </div>
+                            <div th:each="danach : ${eintrag.wirdErwartet}" class="tag-hinweis text-primary">
+                                <i class="bi bi-people-fill me-1"></i><span
+                                    th:text="${danach.mitarbeiter != null and danach.mitarbeiter != ich
+                                             ? danach.mitarbeiter.vollstaendigerName + ' wartet darauf für' : 'Danach geht es weiter mit'}"></span>
+                                <a th:href="@{/aufgaben/{id}(id=${danach.id})}" th:text="${danach.titel}"></a>
+                            </div>
+                        </div>
+                        <div th:if="${schreiben}" class="dropdown">
+                            <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" aria-expanded="false"
+                                    title="Beginnen oder verschieben" th:aria-label="'„' + ${aufgabe.titel} + '“ beginnen oder verschieben'">
+                                <i class="bi bi-three-dots"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <button th:if="${aufgabe.status.name() == 'OFFEN'}" type="button" class="dropdown-item" data-aendern
+                                        th:data-adresse="@{/aufgaben/{id}/status(id=${aufgabe.id})}"
+                                        data-daten="status=IN_BEARBEITUNG" data-zurueck="status=OFFEN"
+                                        th:data-text="'„' + ${aufgabe.titel} + '“ ist jetzt in Bearbeitung.'">
+                                    <i class="bi bi-play me-2"></i>Damit anfangen</button>
+                                <h3 class="dropdown-header">Verschieben auf</h3>
+                                <th:block th:if="${aufgabe.faelligAm != heute}">
+                                    <button th:replace="~{:: verschieben(${aufgabe}, ${heute}, 'heute')}"></button>
+                                </th:block>
+                                <button th:replace="~{:: verschieben(${aufgabe}, ${heute.plusDays(1)}, 'morgen')}"></button>
+                                <button th:replace="~{:: verschieben(${aufgabe}, ${naechsterMontag},
+                                        ${#temporals.format(naechsterMontag, 'EEEE, dd.MM.')})}"></button>
+                                <th:block th:if="${aufgabe.faelligAm}">
+                                    <button th:replace="~{:: verschieben(${aufgabe}, '', 'irgendwann')}"></button>
+                                </th:block>
+                                <form class="d-flex gap-2 px-3 pt-2 pb-1" data-aendern
+                                      th:data-adresse="@{/aufgaben/{id}/termin(id=${aufgabe.id})}"
+                                      th:data-zurueck="${'beginnAm=' + (aufgabe.beginnAm ?: '') + '&amp;faelligAm=' + (aufgabe.faelligAm ?: '')}"
+                                      th:data-text="'„' + ${aufgabe.titel} + '“ wurde verschoben.'">
+                                    <input type="hidden" name="beginnAm" th:value="${aufgabe.beginnAm}">
+                                    <input type="date" name="faelligAm" class="form-control form-control-sm" required aria-label="Anderes Datum"
+                                           th:value="${aufgabe.faelligAm}">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary">OK</button>
+                                </form>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+        </div>
+
+        <div class="col-lg-4">
+            <section th:unless="${#lists.isEmpty(todos)}" class="card card-custom mb-3">
+                <div class="card-header-custom d-flex align-items-center gap-2">
+                    <h2 class="h6 mb-0"><i class="bi bi-list-check me-2"></i>Fällige Todos im Team</h2>
+                    <a th:href="@{/todos}" class="ms-auto small text-decoration-none">Alle</a>
+                </div>
+                <ul class="tag-liste">
+                    <li th:each="todo : ${todos}" class="tag-zeile" th:data-gleiten="'todo-' + ${todo.id}">
+                        <button th:if="${schreiben}" type="button" class="tag-haken" data-aendern="sammeln"
+                                th:data-adresse="@{/todos/{id}/erledigt(id=${todo.id})}"
+                                th:data-text="'„' + ${todo.titel} + '“ ist erledigt.'"
+                                title="Als erledigt abhaken" th:aria-label="'„' + ${todo.titel} + '“ abhaken'">
+                            <i class="bi bi-check-lg"></i>
+                        </button>
+                        <div class="tag-inhalt">
+                            <span class="tag-titel" th:text="${todo.titel}"></span>
+                            <div class="tag-angaben">
+                                <span th:if="${todo.faelligAm != heute}" class="text-danger fw-medium">
+                                    <i class="bi bi-calendar3 me-1"></i><span
+                                        th:text="${#temporals.format(todo.faelligAm, 'EEE, dd.MM.')}"></span></span>
+                                <span th:if="${todo.wiederholung.name() != 'KEINE'}">
+                                    <i class="bi bi-arrow-repeat me-1"></i><span th:text="${todo.wiederholung.bezeichnung}"></span></span>
+                            </div>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <section th:unless="${#lists.isEmpty(meinTag.heuteErledigt)}" class="card card-custom mb-3">
+                <div class="card-header-custom">
+                    <h2 class="h6 mb-0"><i class="bi bi-check2-all me-2 text-success"></i>Heute erledigt</h2>
+                </div>
+                <ul class="tag-liste">
+                    <li th:each="aufgabe : ${meinTag.heuteErledigt}" class="tag-zeile tag-erledigt"
+                        th:data-gleiten="'aufgabe-' + ${aufgabe.id}">
+                        <button th:if="${schreiben}" type="button" class="tag-haken" data-aendern
+                                th:data-adresse="@{/aufgaben/{id}/status(id=${aufgabe.id})}"
+                                data-daten="status=OFFEN" data-zurueck="status=ABGESCHLOSSEN"
+                                th:data-text="'„' + ${aufgabe.titel} + '“ ist wieder offen.'"
+                                title="Wieder öffnen" th:aria-label="'„' + ${aufgabe.titel} + '“ wieder öffnen'">
+                            <i class="bi bi-check-lg"></i>
+                        </button>
+                        <div class="tag-inhalt">
+                            <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}" class="tag-titel" th:text="${aufgabe.titel}"></a>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
+            <a th:href="@{/aufgaben(mitarbeiterId=${ich.id})}" class="small text-decoration-none">
+                <i class="bi bi-list-ul me-1"></i>Alle meine Aufgaben</a>
+        </div>
+    </div>
+
+</main>
+
+<button th:fragment="verschieben(aufgabe, termin, text)" type="button" class="dropdown-item" data-aendern
+        th:data-adresse="@{/aufgaben/{id}/termin(id=${aufgabe.id})}"
+        th:data-daten="${'beginnAm=' + (aufgabe.beginnAm ?: '') + '&amp;faelligAm=' + termin}"
+        th:data-zurueck="${'beginnAm=' + (aufgabe.beginnAm ?: '') + '&amp;faelligAm=' + (aufgabe.faelligAm ?: '')}"
+        th:data-text="'„' + ${aufgabe.titel} + '“ wurde verschoben.'" th:text="${text}"></button>
+</body>
+</html>

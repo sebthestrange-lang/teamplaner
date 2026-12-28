@@ -3,6 +3,7 @@ package de.teamplaner.model;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -27,20 +28,25 @@ public class Mitarbeiter {
     private Team team;
 
     @NotBlank(message = "Vorname darf nicht leer sein")
+    @Size(max = 255, message = "Vorname darf höchstens 255 Zeichen haben")
     @Column(name = "vorname", nullable = false)
     private String vorname;
 
     @NotBlank(message = "Nachname darf nicht leer sein")
+    @Size(max = 255, message = "Nachname darf höchstens 255 Zeichen haben")
     @Column(name = "nachname", nullable = false)
     private String nachname;
 
+    @Size(max = 255, message = "Rolle darf höchstens 255 Zeichen haben")
     @Column(name = "rolle")
     private String rolle;
 
     @Email(message = "Bitte eine gültige E-Mail-Adresse angeben")
+    @Size(max = 255, message = "E-Mail darf höchstens 255 Zeichen haben")
     @Column(name = "email")
     private String email;
 
+    @Size(max = 50, message = "Telefon darf höchstens 50 Zeichen haben")
     @Column(name = "telefon")
     private String telefon;
 
@@ -63,5 +69,10 @@ public class Mitarbeiter {
     public String getInitialen() {
         return String.valueOf(vorname.charAt(0)).toUpperCase()
              + String.valueOf(nachname.charAt(0)).toUpperCase();
+    }
+
+    /** Farbe des Avatars: die des Teams, ohne Team die Standardfarbe. */
+    public String getFarbe() {
+        return team == null ? Farben.STANDARD : team.getFarbe();
     }
 }

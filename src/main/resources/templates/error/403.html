@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="de">
+<head><title>Kein Zugriff</title></head>
+<body>
+<main layout:fragment="content">
+    <div class="empty-state" style="padding: 5rem 0">
+        <div style="font-size:5rem; color:#f59e0b">403</div>
+        <h2 class="mt-2">Kein Zugriff</h2>
+        <p class="text-muted">Für diese Aktion fehlt die Berechtigung, oder die Seite war zu lange geöffnet und muss neu geladen werden.</p>
+        <a th:href="@{/}" class="btn btn-primary mt-2">Zum Dashboard</a>
+    </div>
+</main>
+</body>
+</html>

@@ -19,6 +19,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.EqualsAndHashCode;
@@ -36,6 +38,8 @@ import lombok.Setter;
 @EqualsAndHashCode(of = "id")
 public class Projekt {
 
+    private static final String PM_LINK_MUSTER = "(?i)https?://.+";
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -49,6 +53,7 @@ public class Projekt {
     private Organisation organisation;
 
     @NotBlank(message = "Name darf nicht leer sein")
+    @Size(max = 255, message = "Name darf höchstens 255 Zeichen haben")
     @Column(nullable = false)
     private String name;
 
@@ -60,8 +65,10 @@ public class Projekt {
     @Column(nullable = false)
     private ProjektStatus status;
 
+    @Pattern(regexp = Farben.HEX_MUSTER, message = Farben.MELDUNG)
+    @Builder.Default
     @Column
-    private String farbe;
+    private String farbe = Farben.STANDARD;
 
     @Column(name = "faellig_am")
     private LocalDate faelligAm;
@@ -70,6 +77,13 @@ public class Projekt {
     @Column(name = "erstellt_am", nullable = false, updatable = false)
     private LocalDateTime erstelltAm;
 
+    @Size(max = 500, message = "Link darf höchstens 500 Zeichen haben")
+    @Pattern(regexp = PM_LINK_MUSTER, message = "Bitte eine Adresse angeben, die mit http:// oder https:// beginnt")
     @Column(name = "pm_link", length = 500)
     private String pmLink;
+
+    /** Nur http(s)-Adressen werden als Link ausgegeben – das schützt auch vor javascript:-URLs in Altdaten. */
+    public boolean hatPmLink() {
+        return pmLink != null && pmLink.matches(PM_LINK_MUSTER);
+    }
 }

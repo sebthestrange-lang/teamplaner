@@ -57,11 +57,12 @@ public class OrganisationController {
                                 BindingResult result,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        Organisation org = organisationService.findByIdOrThrow(id);
         if (result.hasErrors()) {
+            formDaten.setId(id);
             model.addAttribute("aktion", "Organisation bearbeiten");
             return "organisationen/formular";
         }
-        Organisation org = organisationService.findByIdOrThrow(id);
         org.setName(formDaten.getName());
         organisationService.speichern(org);
         redirectAttributes.addFlashAttribute("erfolgsMeldung", "Organisation wurde aktualisiert.");
@@ -70,8 +71,12 @@ public class OrganisationController {
 
     @PostMapping("/{id}/loeschen")
     public String loeschen(@PathVariable Long id, RedirectAttributes redirectAttributes) {
-        organisationService.loeschen(id);
-        redirectAttributes.addFlashAttribute("erfolgsMeldung", "Organisation wurde gelöscht.");
+        try {
+            organisationService.loeschen(id);
+            redirectAttributes.addFlashAttribute("erfolgsMeldung", "Organisation wurde gelöscht.");
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("fehlerMeldung", e.getMessage());
+        }
         return "redirect:/organisationen";
     }
 }

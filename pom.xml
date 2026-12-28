@@ -53,7 +53,7 @@
         <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
-            <!-- Needed at compile time for H2 tools (Script/RunScript) used by BackupService -->
+            <!-- Compile-Scope statt runtime: H2ConsoleConfig registriert das Konsolen-Servlet aus dieser Bibliothek -->
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

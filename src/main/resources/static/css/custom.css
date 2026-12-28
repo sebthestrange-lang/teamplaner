@@ -3,25 +3,106 @@
    =========================== */
 
 :root {
-    --primary: #6366f1;
+    --primary: #5b5ef0;
     --primary-hover: #4f46e5;
     --sidebar-bg: #1e293b;
     --sidebar-text: #94a3b8;
-    --sidebar-active-bg: rgba(99, 102, 241, 0.15);
-    --sidebar-active-text: #a5b4fc;
+    --sidebar-active-bg: rgba(99, 102, 241, 0.2);
+    --sidebar-active-text: #c7d2fe;
     --sidebar-width: 250px;
     --card-radius: 12px;
+
+    /* Signalfarben: kräftig für Flächen und Striche, die -text-Varianten für Schrift auf hellem Ton */
+    --rot: #ef4444;
+    --orange: #f97316;
+    --gelb: #f59e0b;
+    --gruen: #10b981;
+    --blau: #0ea5e9;
+    --grau: #64748b;
+}
+
+/* Beide Farbschemata belegen dieselben Variablen; alles Weitere in dieser Datei verwendet nur noch sie */
+:root, [data-bs-theme="light"] {
+    color-scheme: light;
+    --grund: #f8fafc;
+    --flaeche: #ffffff;
+    --flaeche-abgesetzt: #f1f5f9;
+    --rand: #e2e8f0;
+    --rand-zart: #f1f5f9;
+    --text: #1e293b;
+    --text-stark: #0f172a;
+    --text-leise: #5a6980;
+    --primary-text: #4f46e5;
+    --rot-text: #b91c1c;
+    --orange-text: #9a3412;
+    --gelb-text: #854d0e;
+    --gruen-text: #065f46;
+    --blau-text: #0369a1;
+    --grau-text: #475569;
+    --chip-mischung: black;
     --card-shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
     --card-shadow-hover: 0 4px 12px rgba(0,0,0,.12);
+
+    --bs-body-color-rgb: 30, 41, 59;
+    --bs-link-color-rgb: 79, 70, 229;
+    --bs-link-hover-color-rgb: 67, 56, 202;
+}
+
+[data-bs-theme="dark"] {
+    color-scheme: dark;
+    --sidebar-bg: #0f172a;
+    --grund: #0b1120;
+    --flaeche: #151f32;
+    --flaeche-abgesetzt: #1e2a40;
+    --rand: #2a374f;
+    --rand-zart: #212d43;
+    --text: #cbd5e1;
+    --text-stark: #f1f5f9;
+    --text-leise: #94a3b8;
+    --primary-text: #a5b4fc;
+    --rot-text: #fca5a5;
+    --orange-text: #fdba74;
+    --gelb-text: #fcd34d;
+    --gruen-text: #6ee7b7;
+    --blau-text: #7dd3fc;
+    --grau-text: #cbd5e1;
+    --chip-mischung: white;
+    --card-shadow: 0 1px 3px rgba(0,0,0,.4);
+    --card-shadow-hover: 0 6px 18px rgba(0,0,0,.5);
+
+    --bs-body-color-rgb: 203, 213, 225;
+    --bs-link-color-rgb: 165, 180, 252;
+    --bs-link-hover-color-rgb: 199, 210, 254;
+}
+
+/* Bootstrap übernimmt die eigenen Farben */
+:root, [data-bs-theme="light"], [data-bs-theme="dark"] {
+    --bs-primary: var(--primary);
+    --bs-primary-rgb: 99, 102, 241;
+    --bs-body-bg: var(--flaeche);
+    --bs-body-color: var(--text);
+    --bs-emphasis-color: var(--text-stark);
+    --bs-secondary-color: var(--text-leise);
+    --bs-secondary-bg: var(--flaeche-abgesetzt);
+    --bs-tertiary-bg: var(--flaeche-abgesetzt);
+    --bs-border-color: var(--rand);
+    --bs-border-color-translucent: var(--rand);
+    --bs-link-color: rgb(var(--bs-link-color-rgb));
 }
 
 /* ===========================
    Layout
    =========================== */
 body {
-    background-color: #f8fafc;
-    color: #1e293b;
+    background-color: var(--grund);
+    color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* Bildlaufleisten in Karten und Tabellen: schmal und in der Farbe des Schemas */
+.overflow-auto, .table-responsive, .grid-stack-item-content, .kanban-board {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-leise) 45%, transparent) transparent;
 }
 
 .app-wrapper {
@@ -45,16 +126,13 @@ body {
    =========================== */
 .sidebar {
     width: var(--sidebar-width);
-    min-height: 100vh;
     background-color: var(--sidebar-bg);
-    position: sticky;
-    top: 0;
     height: 100vh;
-    overflow-y: auto;
+    height: 100dvh;
+    overflow: hidden;
     flex-shrink: 0;
-    scrollbar-width: none;
+    border-right: 1px solid rgba(255,255,255,.06);
 }
-.sidebar::-webkit-scrollbar { display: none; }
 
 .sidebar-logo {
     padding: 1.25rem 1.25rem 1rem;
@@ -81,13 +159,19 @@ body {
     letter-spacing: -0.02em;
 }
 
+/* Nur die Navigation scrollt: Profil und Abmelden im Fuß bleiben immer erreichbar */
 .sidebar-nav {
     list-style: none;
     padding: 0 0.75rem;
+    flex-wrap: nowrap;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255,255,255,.2) transparent;
 }
 
 .sidebar-section-label {
-    color: #475569;
+    color: #8a99ae;
     font-size: 0.65rem;
     font-weight: 600;
     text-transform: uppercase;
@@ -129,13 +213,19 @@ body {
     margin-top: auto;
 }
 
+.sidebar-profil { color: var(--sidebar-text); }
+.sidebar-profil:hover { color: white; }
+.sidebar-version { font-size: .7rem; }
+.sidebar-footer .btn { color: var(--sidebar-text); }
+.sidebar-footer .btn:hover { color: white; }
+
 /* ===========================
    Cards
    =========================== */
 .card-custom {
-    background: white;
+    background: var(--flaeche);
     border-radius: var(--card-radius);
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--rand);
     box-shadow: var(--card-shadow);
 }
 
@@ -151,13 +241,14 @@ body {
 
 .card-header-custom {
     padding: 1rem 1.25rem;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--rand-zart);
     font-weight: 600;
 }
+.card-header-custom h5 { font-size: 1rem; }
 
 .card-footer-custom {
     padding: 0.75rem 1rem;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--rand-zart);
 }
 
 /* ===========================
@@ -166,7 +257,7 @@ body {
 .page-title {
     font-size: 1.5rem;
     font-weight: 700;
-    color: #0f172a;
+    color: var(--text-stark);
     letter-spacing: -0.02em;
     margin: 0;
 }
@@ -175,9 +266,9 @@ body {
    Stat Cards (Dashboard)
    =========================== */
 .stat-card {
-    background: white;
+    background: var(--flaeche);
     border-radius: var(--card-radius);
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--rand);
     box-shadow: var(--card-shadow);
     padding: 1.25rem;
     display: flex;
@@ -209,25 +300,28 @@ body {
     font-size: 1.75rem;
     font-weight: 700;
     line-height: 1;
-    color: #0f172a;
+    color: var(--text-stark);
 }
 
 .stat-label {
     font-size: 0.8rem;
-    color: #64748b;
+    color: var(--text-leise);
     margin-top: 3px;
 }
 
 /* ===========================
    Avatare
    =========================== */
+/* --farbe kommt aus der Vorlage; gemischt wie bei .farbchip, damit die Initialen auf jeder Teamfarbe lesbar sind */
 .avatar, .avatar-sm, .avatar-xs, .avatar-lg {
+    --farbe: var(--primary);
+    background-color: color-mix(in srgb, var(--farbe) 26%, var(--flaeche));
     border-radius: 50%;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     font-weight: 700;
-    color: white;
+    color: color-mix(in srgb, var(--farbe) 50%, var(--chip-mischung));
     font-size: 0.75rem;
     text-transform: uppercase;
     flex-shrink: 0;
@@ -257,15 +351,15 @@ body {
    =========================== */
 .todo-card {
     border-radius: var(--card-radius);
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--rand);
     box-shadow: var(--card-shadow);
     transition: box-shadow 0.15s;
 }
 .todo-card:hover { box-shadow: var(--card-shadow-hover); }
 
-.todo-ueberfaellig { background-color: #fef2f2; }
-.todo-heute        { background-color: #fefce8; }
-.todo-erledigt     { background-color: #f8fafc; opacity: 0.7; }
+.todo-ueberfaellig { background-color: color-mix(in srgb, var(--rot) 8%, var(--flaeche)); }
+.todo-heute        { background-color: color-mix(in srgb, var(--gelb) 9%, var(--flaeche)); }
+.todo-erledigt     { background-color: var(--grund); box-shadow: none; }
 
 /* ===========================
    Bootstrap Farb-Erweiterungen
@@ -277,30 +371,84 @@ body {
 .bg-success-soft   { background-color: rgba(16,185,129,.12); }
 .bg-orange         { background-color: #f97316; }
 
-.text-indigo       { color: #6366f1; }
+.text-indigo       { color: var(--primary-text); }
+.text-primary      { color: var(--primary-text) !important; }
+.text-danger       { color: var(--rot-text) !important; }
+.text-warning      { color: var(--gelb-text) !important; }
+.text-success      { color: var(--gruen-text) !important; }
+.text-secondary    { color: var(--grau-text) !important; }
 
 .badge-danger-soft  {
-    background-color: rgba(239,68,68,.15);
-    color: #ef4444;
+    background-color: rgba(239,68,68,.22);
+    color: #fca5a5;
     font-size: 0.65rem;
 }
 .badge-primary-soft {
-    background-color: rgba(99,102,241,.15);
-    color: #6366f1;
+    background-color: rgba(99,102,241,.25);
+    color: #c7d2fe;
     font-size: 0.65rem;
 }
-.badge.bg-orange { background-color: #f97316 !important; }
+
+/* Badges in zartem Ton mit kräftiger Schrift: ruhiger als Vollflächen und in beiden Schemata lesbar */
+.badge { font-weight: 600; }
+.badge.bg-primary   { --ton: var(--primary); --ton-text: var(--primary-text); }
+.badge.bg-secondary { --ton: var(--grau);    --ton-text: var(--grau-text); }
+.badge.bg-success   { --ton: var(--gruen);   --ton-text: var(--gruen-text); }
+.badge.bg-warning   { --ton: var(--gelb);    --ton-text: var(--gelb-text); }
+.badge.bg-orange    { --ton: var(--orange);  --ton-text: var(--orange-text); }
+.badge.bg-danger    { --ton: var(--rot);     --ton-text: var(--rot-text); }
+.badge.bg-info      { --ton: var(--blau);    --ton-text: var(--blau-text); }
+.badge:is(.bg-primary, .bg-secondary, .bg-success, .bg-warning, .bg-orange, .bg-danger, .bg-info) {
+    background-color: color-mix(in srgb, var(--ton) 16%, transparent) !important;
+    color: var(--ton-text);
+}
+
+/* Chip in frei gewählter Farbe (Tags, Teams): --farbe kommt aus der Vorlage, die Mischung hält sie lesbar */
+.farbchip {
+    background-color: color-mix(in srgb, var(--farbe) 15%, transparent);
+    color: color-mix(in srgb, var(--farbe) 56%, var(--chip-mischung));
+}
 
 /* ===========================
    Buttons
    =========================== */
 .btn-primary {
-    background-color: var(--primary);
-    border-color: var(--primary);
+    --bs-btn-bg: var(--primary);
+    --bs-btn-border-color: var(--primary);
+    --bs-btn-hover-bg: var(--primary-hover);
+    --bs-btn-hover-border-color: var(--primary-hover);
+    --bs-btn-active-bg: var(--primary-hover);
+    --bs-btn-active-border-color: var(--primary-hover);
+    --bs-btn-disabled-bg: var(--primary);
+    --bs-btn-disabled-border-color: var(--primary);
+    --bs-btn-focus-shadow-rgb: 99, 102, 241;
 }
-.btn-primary:hover {
-    background-color: var(--primary-hover);
-    border-color: var(--primary-hover);
+.btn-outline-primary   { --ton: var(--primary); --ton-text: var(--primary-text); }
+.btn-outline-secondary { --ton: var(--grau);    --ton-text: var(--grau-text); }
+.btn-outline-success   { --ton: var(--gruen);   --ton-text: var(--gruen-text); }
+.btn-outline-danger    { --ton: var(--rot);     --ton-text: var(--rot-text); }
+.btn:is(.btn-outline-primary, .btn-outline-secondary, .btn-outline-success, .btn-outline-danger) {
+    --bs-btn-color: var(--ton-text);
+    --bs-btn-border-color: color-mix(in srgb, var(--ton) 40%, transparent);
+    --bs-btn-hover-color: var(--ton-text);
+    --bs-btn-hover-bg: color-mix(in srgb, var(--ton) 14%, transparent);
+    --bs-btn-hover-border-color: var(--ton);
+    --bs-btn-active-color: var(--ton-text);
+    --bs-btn-active-bg: color-mix(in srgb, var(--ton) 22%, transparent);
+    --bs-btn-active-border-color: var(--ton);
+    --bs-btn-disabled-color: var(--text-leise);
+    --bs-btn-disabled-border-color: var(--rand);
+}
+.btn-light {
+    --bs-btn-color: var(--text);
+    --bs-btn-bg: var(--flaeche-abgesetzt);
+    --bs-btn-border-color: var(--flaeche-abgesetzt);
+    --bs-btn-hover-color: var(--text-stark);
+    --bs-btn-hover-bg: var(--rand);
+    --bs-btn-hover-border-color: var(--rand);
+    --bs-btn-active-color: var(--text-stark);
+    --bs-btn-active-bg: var(--rand);
+    --bs-btn-active-border-color: var(--rand);
 }
 
 .btn-xs {
@@ -317,20 +465,27 @@ body {
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #64748b;
-    border-bottom: 1px solid #e2e8f0;
+    color: var(--text-leise);
+    border-bottom: 1px solid var(--rand);
     padding: 0.625rem 0.75rem;
 }
 
 .table td {
     padding: 0.75rem;
     vertical-align: middle;
-    border-color: #f1f5f9;
+    border-color: var(--rand-zart);
 }
 
-.table-hover tbody tr:hover {
-    background-color: #f8fafc;
+.table { --bs-table-hover-bg: color-mix(in srgb, var(--primary) 5%, transparent); }
+
+/* Überfällige Zeilen: Streifen am Rand und ein Hauch Rot statt einer Vollfläche */
+.table .table-danger {
+    --bs-table-color: inherit;
+    --bs-table-bg: color-mix(in srgb, var(--rot) 7%, transparent);
+    --bs-table-hover-color: inherit;
+    --bs-table-hover-bg: color-mix(in srgb, var(--rot) 11%, transparent);
 }
+.table .table-danger > td:first-child { box-shadow: inset 3px 0 0 var(--rot); }
 
 /* ===========================
    Empty State
@@ -342,7 +497,7 @@ body {
     justify-content: center;
     text-align: center;
     padding: 3rem 2rem;
-    color: #94a3b8;
+    color: var(--text-leise);
 }
 
 /* ===========================
@@ -352,7 +507,7 @@ body {
     font-size: 0.875rem;
 }
 .breadcrumb-item a {
-    color: #6366f1;
+    color: var(--primary-text);
     text-decoration: none;
 }
 .breadcrumb-item a:hover {
@@ -362,6 +517,9 @@ body {
 /* ===========================
    Form Controls
    =========================== */
+.form-control, .form-select { border-color: color-mix(in srgb, var(--rand) 80%, var(--text-leise)); }
+.form-check-input { border-color: color-mix(in srgb, var(--rand) 40%, var(--text-leise)); }
+.form-control::placeholder { color: var(--text-leise); opacity: .8; }
 .form-control:focus,
 .form-select:focus {
     border-color: var(--primary);
@@ -399,11 +557,16 @@ body {
 .sidebar {
     --bs-offcanvas-bg: var(--sidebar-bg);
     --bs-offcanvas-color: var(--sidebar-text);
+    --bs-offcanvas-width: var(--sidebar-width);
 }
 
-/* Bootstrap overrides bg to transparent on lg+ – restore it */
+/* Erst ab lg fest neben dem Inhalt: darunter braucht das Offcanvas-Menü Bootstraps
+   position: fixed, sonst belegt es unsichtbar die ganze Breite und der Inhalt verschwindet */
 @media (min-width: 992px) {
     .sidebar.offcanvas-lg {
+        position: sticky;
+        top: 0;
+        /* Bootstrap setzt den Hintergrund ab lg auf transparent */
         background-color: var(--sidebar-bg) !important;
     }
 }
@@ -532,9 +695,11 @@ body {
 }
 .status-inline-select:hover { opacity: 0.8; }
 
-.status-inline-select[data-status="OFFEN"]          { background-color: #f1f5f9; color: #475569; }
-.status-inline-select[data-status="IN_BEARBEITUNG"] { background-color: #e0e7ff; color: #4338ca; }
-.status-inline-select[data-status="ABGESCHLOSSEN"]  { background-color: #dcfce7; color: #15803d; }
+.status-inline-select[data-status="OFFEN"]          { --ton: var(--grau);    color: var(--grau-text); }
+.status-inline-select[data-status="IN_BEARBEITUNG"] { --ton: var(--primary); color: var(--primary-text); }
+.status-inline-select[data-status="ABGESCHLOSSEN"]  { --ton: var(--gruen);   color: var(--gruen-text); }
+.status-inline-select { background-color: color-mix(in srgb, var(--ton) 16%, var(--flaeche)); }
+.status-inline-select option { background-color: var(--flaeche); color: var(--text); }
 
 /* ===========================
    Filter-Button-Gruppe scrollbar auf Mobile
@@ -549,52 +714,204 @@ body {
 }
 
 /* ===========================
-   Sidebar Suche
+   Sidebar – Schnellsuche und Farbschema
    =========================== */
-.sidebar-search-input {
-    background-color: rgba(255,255,255,.08);
-    border-color: rgba(255,255,255,.12);
+.sidebar-suche {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.625rem;
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 8px;
+    background-color: rgba(255,255,255,.06);
+    color: var(--sidebar-text);
+    font-size: 0.8rem;
+    text-decoration: none;
+}
+.sidebar-suche:hover { background-color: rgba(255,255,255,.12); color: white; }
+.sidebar-suche kbd {
+    padding: 0.05rem 0.35rem;
+    background-color: rgba(255,255,255,.1);
     color: #cbd5e1;
+    font-size: 0.65rem;
+}
+
+.farbschema-wahl {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background-color: rgba(255,255,255,.06);
+}
+.farbschema-wahl button {
+    padding: 0.15rem 0.45rem;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--sidebar-text);
     font-size: 0.8rem;
 }
-.sidebar-search-input::placeholder { color: #64748b; }
-.sidebar-search-input:focus {
-    background-color: rgba(255,255,255,.12);
-    border-color: var(--primary);
-    color: white;
-    box-shadow: none;
+.farbschema-wahl button:hover { color: white; }
+.farbschema-wahl button[aria-pressed="true"] { background-color: rgba(255,255,255,.16); color: white; }
+
+/* ===========================
+   Schnelleingabe
+   =========================== */
+/* Feste Mindesthöhe, damit die Seite beim Tippen nicht springt */
+.schnell-vorschau {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 1.75rem;
+    margin-top: 0.5rem;
 }
-.sidebar-search-btn {
-    background-color: rgba(255,255,255,.08);
-    border-color: rgba(255,255,255,.12);
-    color: #94a3b8;
+.schnell-vorschau kbd {
+    padding: 0 0.3rem;
+    background-color: var(--flaeche-abgesetzt);
+    color: var(--text-leise);
+    font-size: 0.65rem;
 }
-.sidebar-search-btn:hover {
-    background-color: rgba(255,255,255,.15);
-    color: white;
+
+/* ===========================
+   Schnellsuche (Strg+K)
+   =========================== */
+.kommando {
+    width: min(640px, calc(100vw - 1.5rem));
+    max-height: min(600px, 78dvh);
+    margin: 12dvh auto auto;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--rand);
+    border-radius: 14px;
+    background-color: var(--flaeche);
+    color: var(--text);
+    box-shadow: 0 24px 64px rgba(2,6,23,.35);
 }
+.kommando[open] { display: flex; flex-direction: column; }
+.kommando::backdrop { background-color: rgba(2,6,23,.55); }
+.kommando kbd {
+    padding: 0.05rem 0.35rem;
+    background-color: var(--flaeche-abgesetzt);
+    color: var(--text-leise);
+    font-size: 0.7rem;
+}
+
+.kommando-kopf {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--rand);
+    color: var(--text-leise);
+}
+.kommando-kopf input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: none;
+    color: var(--text-stark);
+    font-size: 1.05rem;
+}
+.kommando-schliessen { border: none; background: none; }
+
+.kommando-liste {
+    flex: 1;
+    min-height: 0;
+    padding: 0.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-leise) 45%, transparent) transparent;
+}
+.kommando-liste section:not(:has([role="option"]:not([hidden]))) { display: none; }
+.kommando-gruppe {
+    margin: 0;
+    padding: 0.5rem 0.625rem 0.25rem;
+    color: var(--text-leise);
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+.kommando-eintrag {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.5rem 0.625rem;
+    border: none;
+    border-radius: 8px;
+    background: none;
+    color: var(--text);
+    font-size: 0.9rem;
+    text-align: left;
+    text-decoration: none;
+}
+.kommando-eintrag[hidden] { display: none; }
+.kommando-eintrag > i { color: var(--text-leise); }
+.kommando-eintrag[aria-selected="true"] {
+    background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--text-stark);
+}
+.kommando-eintrag[aria-selected="true"] > i { color: var(--primary-text); }
+.kommando-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kommando-text small { margin-left: 0.375rem; color: var(--text-leise); }
+.kommando-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; }
+.kommando-chips [data-vorschlag] { display: none; }
+.kommando-leer { margin: 0; padding: 1.5rem; color: var(--text-leise); text-align: center; }
+
+.kommando-fuss {
+    display: flex;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+    border-top: 1px solid var(--rand);
+    color: var(--text-leise);
+    font-size: 0.75rem;
+}
+@media (max-width: 575.98px) {
+    .kommando { margin-top: 0.75rem; }
+    .kommando-fuss { display: none; }
+}
+
+/* ===========================
+   Filterleiste
+   =========================== */
+.filter-schalter { display: none; }
+@media (max-width: 767.98px) {
+    .row > .filter-schalter { display: block; width: auto; margin-inline: calc(var(--bs-gutter-x) * 0.5); }
+    form[data-filter]:not(.offen) > :not(.filter-schalter, .filter-badges) { display: none; }
+    form[data-filter]:has(.filter-badges) { row-gap: 0.25rem; }
+}
+.filter-badges { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.filter-badges .badge { text-decoration: none; }
+.filter-badges .badge:hover { background-color: color-mix(in srgb, var(--ton) 28%, transparent) !important; }
 
 /* ===========================
    Kanban Board
    =========================== */
 .kanban-board {
+    display: flex;
+    gap: 1rem;
+    min-height: 500px;
     padding-bottom: 1rem;
+    overflow-x: auto;
 }
 
 .kanban-column {
     display: flex;
+    flex: 1 0 280px;
     flex-direction: column;
+    min-width: 0;
 }
 
 .kanban-col-header {
-    background-color: #f1f5f9;
+    background-color: var(--flaeche-abgesetzt);
     border-radius: 8px;
     font-size: 0.875rem;
 }
 
 .kanban-col-body {
     flex: 1;
-    background-color: #f8fafc;
+    background-color: var(--grund);
     border-radius: 8px;
     padding: 0.5rem;
     min-height: 200px;
@@ -615,7 +932,7 @@ body {
 
 .kanban-ghost {
     opacity: 0.4;
-    background: #e0e7ff;
+    background: color-mix(in srgb, var(--primary) 20%, var(--flaeche));
 }
 .kanban-chosen {
     box-shadow: 0 8px 24px rgba(0,0,0,.18) !important;
@@ -623,7 +940,7 @@ body {
 }
 
 .kanban-empty {
-    border: 2px dashed #e2e8f0;
+    border: 2px dashed var(--rand);
     border-radius: 8px;
     min-height: 80px;
     display: flex;
@@ -633,18 +950,365 @@ body {
 
 @media (max-width: 767.98px) {
     .kanban-board {
-        flex-direction: column !important;
-        overflow-x: unset !important;
+        flex-direction: column;
+        overflow-x: unset;
     }
-    .kanban-column {
-        width: 100% !important;
-    }
+    .kanban-column { flex: none; }
     .kanban-col-body {
         min-height: 80px;
     }
 }
 
 /* Tabellen-Sortierung */
-table.table thead th:not(.no-sort):hover { background-color: rgba(0,0,0,.04); }
+table.table thead th:not(.no-sort):hover { background-color: var(--flaeche-abgesetzt); }
 table.table thead th.sort-asc::after  { content: ' ↑'; opacity: .6; font-size: .75em; }
 table.table thead th.sort-desc::after { content: ' ↓'; opacity: .6; font-size: .75em; }
+
+/* Erledigt-Darstellung hängt an der Spalte, damit sie beim Verschieben sofort stimmt */
+#col-ABGESCHLOSSEN .kanban-card { background-color: transparent; border-color: var(--rand) !important; box-shadow: none; }
+#col-ABGESCHLOSSEN .kanban-card a { color: var(--text-leise) !important; text-decoration: line-through !important; }
+.kanban-board[data-bearbeitbar="false"] .kanban-card { cursor: default; }
+
+/* ===========================
+   Mein Tag
+   =========================== */
+.tag-ring {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background:
+        radial-gradient(closest-side, var(--grund) 80%, transparent 82%),
+        conic-gradient(var(--gruen) calc(var(--anteil) * 1turn), var(--rand) 0);
+    color: var(--text-stark);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+.tag-ring .bi { color: var(--gruen-text); font-size: 1.5rem; }
+
+.tag-liste { margin: 0; padding: 0; list-style: none; }
+.tag-zeile {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.75rem 1.25rem;
+}
+.tag-zeile + .tag-zeile { border-top: 1px solid var(--rand-zart); }
+.tag-inhalt { flex: 1; min-width: 0; }
+.tag-titel { color: var(--text-stark); font-weight: 500; overflow-wrap: anywhere; text-decoration: none; }
+a.tag-titel:hover { color: var(--primary-text); }
+.tag-angaben {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    color: var(--text-leise);
+    font-size: 0.8rem;
+}
+.tag-angaben:not(:empty) { margin-top: 0.125rem; }
+.tag-hinweis { margin-top: 0.25rem; font-size: 0.8rem; }
+.tag-hinweis a { color: inherit; font-weight: 600; }
+
+.tag-haken {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    padding: 0;
+    border: 2px solid var(--text-leise);
+    border-radius: 50%;
+    background: none;
+    color: transparent;
+    font-size: 0.8rem;
+}
+.tag-haken::before { position: absolute; inset: -10px; content: ''; } /* leichter zu treffen */
+.tag-haken:hover { border-color: var(--gruen); color: var(--gruen-text); }
+.tag-haken[aria-disabled], .tag-erledigt .tag-haken { border-color: var(--gruen); background-color: var(--gruen); color: white; }
+.tag-zeile:has(.tag-haken[aria-disabled]) .tag-titel, .tag-erledigt .tag-titel { color: var(--text-leise); text-decoration: line-through; }
+
+/* ===========================
+   Zeitplan
+   =========================== */
+/* Positionen sind Tage: --von und --dauer kommen aus der Vorlage, --tag ist die Breite eines Tages im gewählten Maßstab */
+.zeitplan {
+    --tag: 14px;
+    --namen: 270px;
+    max-height: max(420px, calc(100dvh - 8rem));
+    overflow: auto;
+    overscroll-behavior-x: contain; /* seitliches Wischen soll nicht zur vorigen Seite führen */
+    scroll-padding: 60px 3rem 1rem calc(var(--namen) + 1rem); /* ein fokussierter Balken soll nicht unter Kopf oder Namen liegen */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--text-leise) 45%, transparent) transparent;
+}
+.zeitplan[data-zoom="tage"] { --tag: 34px; }
+.zeitplan[data-zoom="monate"] { --tag: 5px; }
+.zeitplan-inhalt { position: relative; min-width: 100%; width: calc(var(--namen) + var(--tage) * var(--tag)); }
+.zeitplan-inhalt:has(.empty-state) { width: auto; }
+
+.zeitplan-kopf {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    height: 50px;
+    border-bottom: 1px solid var(--rand);
+    background-color: var(--flaeche);
+    color: var(--text-leise);
+    font-size: 0.75rem;
+}
+.zeitplan-achse { position: relative; flex: 1; }
+.zeitplan-achse > span {
+    position: absolute;
+    left: calc(var(--von) * var(--tag));
+    width: calc(var(--dauer) * var(--tag));
+    height: 25px;
+    line-height: 25px;
+    white-space: nowrap;
+}
+.zeitplan-monat { top: 0; overflow: clip; color: var(--text); }
+.zeitplan-monat b { position: sticky; left: calc(var(--namen) + 6px); padding: 0 6px; font-weight: 600; } /* Name bleibt beim Rollen sichtbar */
+.zeitplan-woche, .zeitplan-tag { top: 25px; text-align: center; }
+.zeitplan-woche { border-left: 1px solid var(--rand); }
+.zeitplan:not([data-zoom="wochen"]) .zeitplan-woche,
+.zeitplan:not([data-zoom="tage"]) .zeitplan-tag { display: none; }
+.zeitplan-achse > .zeitplan-heute-marke {
+    top: 25px;
+    left: calc((var(--heute) + 0.5) * var(--tag));
+    width: auto;
+    height: 18px;
+    margin-top: 4px;
+    padding: 0 0.45rem;
+    transform: translateX(-50%);
+    border-radius: 9px;
+    background-color: var(--text-stark);
+    color: var(--flaeche);
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 18px;
+}
+
+.zeitplan-spur, .zeitplan-achse { user-select: none; }
+.zeitplan.wandert, .zeitplan.wandert * { cursor: grabbing; }
+
+/* Die Trennlinie gehört zu Name und Spur statt zur Zeile, sonst schienen dort Pfeile über der Namensspalte durch */
+.zeitplan-zeile { display: flex; height: 36px; }
+.zeitplan-zeile > * { border-bottom: 1px solid var(--rand-zart); }
+.zeitplan-name {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    display: flex;
+    flex: 0 0 var(--namen);
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0 0.75rem 0 1.25rem;
+    border-right: 1px solid var(--rand);
+    background-color: var(--flaeche);
+    font-size: 0.85rem;
+}
+.zeitplan-name a { color: var(--text); text-decoration: none; }
+.zeitplan-name a:hover { color: var(--primary-text); }
+.zeitplan-gruppe .zeitplan-name, .zeitplan-gruppe .zeitplan-spur { background-color: var(--flaeche-abgesetzt); }
+.zeitplan-gruppe .zeitplan-name { padding-left: 0.75rem; box-shadow: inset 4px 0 0 var(--farbe); font-weight: 600; }
+
+/* Die Achse beginnt an einem Montag, deshalb liegen die Wochenenden im Sieben-Tage-Muster */
+.zeitplan-spur {
+    position: relative;
+    flex: 1;
+    background-image: linear-gradient(90deg, transparent calc(5 * var(--tag)), color-mix(in srgb, var(--text-leise) 9%, transparent) 0);
+    background-size: calc(7 * var(--tag)) 100%;
+}
+.zeitplan[data-zoom="monate"] .zeitplan-spur { background-image: none; }
+
+.zeitplan-balken {
+    --ton: color-mix(in srgb, var(--farbe) 80%, var(--chip-mischung));
+    --fuellung: color-mix(in srgb, var(--farbe) 22%, var(--flaeche));
+    position: absolute;
+    top: 7px;
+    left: calc(var(--von) * var(--tag));
+    z-index: 2;
+    width: max(8px, calc(var(--dauer) * var(--tag) - 2px));
+    height: 22px;
+    border: 1.5px solid var(--ton);
+    border-radius: 5px;
+    background: var(--fuellung);
+    color: var(--ton);
+    font-size: 0.75rem;
+    line-height: 19px;
+    text-align: center;
+    text-decoration: none;
+    touch-action: auto;
+    user-select: none;
+}
+.zeitplan-balken.in-bearbeitung { --fuellung: color-mix(in srgb, var(--farbe) 82%, var(--flaeche)); }
+.zeitplan-balken.erledigt { --fuellung: color-mix(in srgb, var(--farbe) 14%, var(--flaeche)); border-color: transparent; }
+.zeitplan-balken.ohne-beginn {
+    border-left-color: transparent;
+    background: linear-gradient(90deg, transparent, var(--fuellung) min(28px, 60%));
+}
+.zeitplan-balken.ueberfaellig { border-color: var(--rot); }
+.zeitplan-balken.ueberfaellig.ohne-beginn { border-left-color: transparent; }
+.zeitplan-balken:hover { filter: brightness(1.06); }
+.zeitplan-balken:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
+.zeitplan-balken.beweglich { cursor: grab; }
+.zeitplan-balken.zieht { z-index: 4; box-shadow: var(--card-shadow-hover); cursor: grabbing; }
+
+.griff { position: absolute; top: 0; bottom: 0; display: none; width: min(10px, 30%); cursor: ew-resize; }
+.griff-beginn { left: -3px; }
+.griff-ende { right: -3px; }
+.beweglich .griff { display: block; }
+.zieht .griff { cursor: inherit; }
+.griff::after {
+    position: absolute;
+    inset: 5px auto 5px 50%;
+    border-left: 2px solid var(--ton);
+    border-radius: 1px;
+    content: '';
+    opacity: 0;
+}
+.beweglich:hover .griff::after { opacity: 0.7; }
+
+.zeitplan-verzug {
+    position: absolute;
+    top: 17px;
+    left: calc(var(--von) * var(--tag));
+    z-index: 1;
+    width: calc(var(--dauer) * var(--tag));
+    border-top: 2px dashed var(--rot);
+}
+.zeitplan-person { position: absolute; top: 7px; left: calc(var(--von) * var(--tag) + 14px); z-index: 2; }
+
+.zeitplan-summe {
+    position: absolute;
+    top: 14px;
+    left: calc(var(--von) * var(--tag));
+    width: calc(var(--dauer) * var(--tag) - 2px);
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--farbe) var(--fortschritt), color-mix(in srgb, var(--farbe) 28%, var(--flaeche)) 0);
+}
+.zeitplan-frist {
+    position: absolute;
+    top: 8px;
+    left: calc((var(--von) + 1) * var(--tag));
+    z-index: 2;
+    padding: 0 4px;
+    border-radius: 4px;
+    background-color: var(--flaeche-abgesetzt);
+    color: var(--text);
+    font-size: 0.75rem;
+    white-space: nowrap;
+}
+
+.zeitplan-linien { position: absolute; inset: 0 0 0 var(--namen); z-index: 0; pointer-events: none; }
+.zeitplan-linien i {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--von) * var(--tag));
+    border-left: 1px solid var(--rand);
+}
+.zeitplan-linien .zeitplan-heute { left: calc((var(--heute) + 0.5) * var(--tag)); border-left: 1.5px dashed var(--text-leise); }
+
+.zeitplan-pfeile { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+.zeitplan-pfeile g path { fill: none; stroke: var(--text-leise); stroke-width: 1.5; stroke-linejoin: round; }
+.zeitplan-pfeile g path.konflikt { stroke: var(--rot); }
+.zeitplan-pfeile marker path { fill: var(--text-leise); }
+.zeitplan-pfeile marker path.konflikt { fill: var(--rot); }
+
+.zeitplan-hinweis { --bs-tooltip-max-width: 320px; pointer-events: none; }
+.zeitplan-hinweis .tooltip-inner { text-align: left; }
+.zeitplan-hilfe { margin: 0; padding: 0.625rem 1.25rem; border-top: 1px solid var(--rand); color: var(--text-leise); font-size: 0.8rem; }
+.zeitplan-hilfe kbd { padding: 0 0.3rem; background-color: var(--flaeche-abgesetzt); color: var(--text-leise); }
+
+.zeitplan-legende { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; color: var(--text-leise); font-size: 0.75rem; font-weight: 400; }
+.zeitplan-legende > span { display: inline-flex; align-items: center; gap: 0.375rem; }
+.zeitplan-legende .zeitplan-balken, .zeitplan-legende .zeitplan-verzug { position: static; width: 22px; height: 12px; --farbe: var(--grau); }
+.zeitplan-legende .zeitplan-verzug { height: 0; }
+
+.btn[aria-pressed="true"] { --bs-btn-bg: color-mix(in srgb, var(--ton) 20%, transparent); --bs-btn-color: var(--text-stark); }
+
+/* Schmale Bildschirme: Name über dem Balken, damit die ganze Breite für die Zeit bleibt */
+@media (max-width: 767.98px) {
+    .zeitplan { --namen: 0px; }
+    .zeitplan-zeile { display: block; height: 58px; }
+    .zeitplan-kopf .zeitplan-name { display: none; }
+    .zeitplan-zeile .zeitplan-name { width: calc(100vw - 1.75rem); height: 24px; border: none; background: none; }
+    .zeitplan-name > * { background-color: var(--flaeche); } /* Linien und Pfeile laufen hinter dem Text durch */
+    .zeitplan-gruppe .zeitplan-name > * { background-color: var(--flaeche-abgesetzt); }
+    .zeitplan-zeile:not(.zeitplan-gruppe) .zeitplan-name { padding-left: 0.75rem; }
+    .zeitplan-gruppe { background-color: var(--flaeche-abgesetzt); }
+    .zeitplan-spur { height: 34px; }
+    .zeitplan-balken, .zeitplan-person { top: 3px; }
+    .zeitplan-verzug { top: 13px; }
+    .zeitplan-hilfe { display: none; }
+}
+
+/* ===========================
+   Kalender
+   =========================== */
+.kalender-kopf,
+.kalender-raster {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.kalender-kopf {
+    padding: 0.5rem 0;
+    color: var(--text-leise);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+}
+.kalender-tag {
+    min-height: 110px;
+    padding: 0.375rem;
+    border-top: 1px solid var(--rand);
+    border-right: 1px solid var(--rand);
+}
+.kalender-tag:nth-child(7n) { border-right: none; }
+.kalender-datum {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--text-leise);
+    font-size: 0.8rem;
+}
+.kalender-nur-mobil { display: none; }
+.kalender-fremd { background-color: var(--grund); }
+.kalender-heute { background-color: rgba(99,102,241,.06); }
+.kalender-heute .kalender-datum { color: var(--primary-text); font-weight: 700; }
+
+.kalender-eintrag {
+    display: block;
+    margin-bottom: 0.25rem;
+    padding: 0.125rem 0.375rem;
+    overflow: hidden;
+    border-left: 3px solid;
+    border-radius: 4px;
+    color: var(--text);
+    font-size: 0.75rem;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.kalender-eintrag:hover { filter: brightness(.95); }
+.kalender-projekt { --ton: var(--primary); }
+.kalender-aufgabe { --ton: var(--gelb); }
+.kalender-todo    { --ton: var(--gruen); }
+.kalender-ueberfaellig { --ton: var(--rot); color: var(--rot-text); }
+.kalender-eintrag { background-color: color-mix(in srgb, var(--ton) 13%, transparent); border-color: var(--ton); }
+.kalender-erledigt { background-color: transparent; color: var(--text-leise); text-decoration: line-through; }
+
+/* Schmale Bildschirme: nur Tage mit Einträgen, untereinander */
+@media (max-width: 767.98px) {
+    .kalender-kopf, .kalender-leer, .kalender-fremd { display: none; }
+    .kalender-raster { display: block; }
+    .kalender-tag { min-height: 0; padding: 0.75rem 1rem; border-right: none; }
+    .kalender-nur-mobil { display: inline; }
+    .kalender-eintrag { font-size: 0.875rem; white-space: normal; }
+}

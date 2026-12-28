@@ -1,18 +1,23 @@
 package de.teamplaner.advice;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 @ControllerAdvice
-@RequiredArgsConstructor
 public class GlobalModelAdvice {
 
-    private final BuildProperties buildProperties;
+    private final String version;
+
+    /** Die Build-Infos erzeugt Maven – beim Start direkt aus der IDE können sie fehlen. */
+    public GlobalModelAdvice(ObjectProvider<BuildProperties> buildProperties) {
+        BuildProperties build = buildProperties.getIfAvailable();
+        this.version = build != null ? build.getVersion().replace("-SNAPSHOT", "") : "dev";
+    }
 
     @ModelAttribute("appVersion")
     public String appVersion() {
-        return buildProperties.getVersion().replace("-SNAPSHOT", "");
+        return version;
     }
 }

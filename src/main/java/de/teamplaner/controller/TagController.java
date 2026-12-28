@@ -57,11 +57,12 @@ public class TagController {
                                 BindingResult result,
                                 Model model,
                                 RedirectAttributes redirectAttributes) {
+        Tag tag = tagService.findByIdOrThrow(id);
         if (result.hasErrors()) {
+            formDaten.setId(id);
             model.addAttribute("aktion", "Tag bearbeiten");
             return "tags/formular";
         }
-        Tag tag = tagService.findByIdOrThrow(id);
         tag.setName(formDaten.getName());
         tag.setFarbe(formDaten.getFarbe());
         tagService.speichern(tag);

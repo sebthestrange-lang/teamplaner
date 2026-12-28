@@ -2,6 +2,7 @@ package de.teamplaner.model;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
@@ -22,6 +23,7 @@ public class Organisation {
     private Long id;
 
     @NotBlank(message = "Name darf nicht leer sein")
+    @Size(max = 200, message = "Name darf höchstens 200 Zeichen haben")
     @Column(nullable = false)
     private String name;
 

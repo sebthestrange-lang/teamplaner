@@ -6,10 +6,11 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum AufgabenStatus {
-    OFFEN("Offen",                 "secondary"),
-    IN_BEARBEITUNG("In Bearbeitung","primary"),
-    ABGESCHLOSSEN("Abgeschlossen", "success");
+    OFFEN("Offen", "secondary", "circle"),
+    IN_BEARBEITUNG("In Bearbeitung", "primary", "arrow-repeat"),
+    ABGESCHLOSSEN("Abgeschlossen", "success", "check-circle");
 
     private final String bezeichnung;
     private final String bootstrapKlasse;
+    private final String bootstrapIcon;
 }

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="de">
 <head><title th:text="${mitarbeiter.vollstaendigerName}">Mitarbeiter</title></head>
@@ -18,20 +19,20 @@
     <div class="page-header mb-4 d-flex justify-content-between align-items-start">
         <div class="d-flex align-items-center gap-3 me-2 overflow-hidden">
             <div class="avatar-lg flex-shrink-0"
-                 th:style="'background-color:' + ${mitarbeiter.team?.farbe ?: '#6366f1'}"
+                 th:style="'--farbe:' + ${mitarbeiter.farbe}"
                  th:text="${mitarbeiter.initialen}"></div>
             <div class="overflow-hidden">
                 <h1 class="page-title mb-0 text-truncate" th:text="${mitarbeiter.vollstaendigerName}"></h1>
                 <span class="text-muted" th:text="${mitarbeiter.rolle ?: '—'}"></span>
                 <div th:if="${mitarbeiter.team}" class="mt-1">
                     <a th:href="@{/teams/{id}(id=${mitarbeiter.team.id})}"
-                       class="badge rounded-pill text-decoration-none"
-                       th:style="'background-color:' + ${mitarbeiter.team.farbe} + '22; color:' + ${mitarbeiter.team.farbe}"
+                       class="badge rounded-pill farbchip text-decoration-none"
+                       th:style="'--farbe:' + ${mitarbeiter.team.farbe}"
                        th:text="${mitarbeiter.team.name}"></a>
                 </div>
             </div>
         </div>
-        <div class="d-flex gap-2 flex-shrink-0">
+        <div sec:authorize="hasAnyRole('ADMIN','MANAGER')" class="d-flex gap-2 flex-shrink-0">
             <a th:href="@{/mitarbeiter/{id}/bearbeiten(id=${mitarbeiter.id})}" class="btn btn-outline-primary">
                 <i class="bi bi-pencil"></i><span class="d-none d-sm-inline ms-1">Bearbeiten</span>
             </a>
@@ -95,17 +96,17 @@
                             <td>
                                 <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}"
                                    th:text="${aufgabe.titel}"
-                                   class="text-decoration-none text-dark fw-medium"></a>
+                                   class="text-decoration-none text-body fw-medium"></a>
                             </td>
-                            <td>
+                            <td th:data-sort="${aufgabe.prioritaet.ordinal()}">
                                 <span th:class="'badge rounded-pill bg-' + ${aufgabe.prioritaet.bootstrapKlasse}"
                                       th:text="${aufgabe.prioritaet.bezeichnung}"></span>
                             </td>
-                            <td>
+                            <td th:data-sort="${aufgabe.status.ordinal()}">
                                 <span th:class="'badge rounded-pill bg-' + ${aufgabe.status.bootstrapKlasse}"
                                       th:text="${aufgabe.status.bezeichnung}"></span>
                             </td>
-                            <td th:text="${aufgabe.faelligAm != null ? #temporals.format(aufgabe.faelligAm, 'dd.MM.yyyy') : '—'}"></td>
+                            <td th:data-sort="${aufgabe.faelligAm}" th:text="${aufgabe.faelligAm != null ? #temporals.format(aufgabe.faelligAm, 'dd.MM.yyyy') : '—'}"></td>
                         </tr>
                     </tbody>
                 </table>

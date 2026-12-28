@@ -11,4 +11,6 @@ public interface KommentarRepository extends JpaRepository<Kommentar, Long> {
     List<Kommentar> findByAufgabeIdOrderByErstelltAmAsc(Long aufgabeId);
 
     Optional<Kommentar> findByIdAndOrganisationId(Long id, Long organisationId);
+
+    boolean existsByBenutzerId(Long benutzerId);
 }

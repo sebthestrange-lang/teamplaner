@@ -1,8 +1,6 @@
 package de.teamplaner.controller;
 
 import de.teamplaner.dto.TeamAuslastungDTO;
-import de.teamplaner.model.Aufgabe;
-import de.teamplaner.model.Mitarbeiter;
 import de.teamplaner.model.Team;
 import de.teamplaner.model.enums.AufgabenStatus;
 import de.teamplaner.service.AufgabeService;
@@ -49,7 +47,7 @@ public class DashboardController {
         model.addAttribute("ueberfaelligeAufgaben", aufgabeService.anzahlUeberfaellig());
         model.addAttribute("heuteFaelligeAufgaben", aufgabeService.heuteFaellig());
         model.addAttribute("letzteAktivitaeten", aufgabeService.letzteAktivitaeten(8));
-        model.addAttribute("auslastung", berechneAuslastung());
+        model.addAttribute("auslastung", aufgabeService.auslastungJeMitarbeiter());
         model.addAttribute("offeneTodos", todoService.anzahlOffen());
         model.addAttribute("heuteFaelligeTodos", todoService.anzahlHeuteFaellig());
         model.addAttribute("ueberfaelligeTodos", todoService.anzahlUeberfaellig());
@@ -86,13 +84,5 @@ public class DashboardController {
     public String layoutZuruecksetzen() {
         benutzerService.dashboardLayoutSpeichern(null);
         return "redirect:/";
-    }
-
-    private Map<Mitarbeiter, Long> berechneAuslastung() {
-        return aufgabeService.alleAufgaben()
-                .stream()
-                .filter(a -> a.getMitarbeiter() != null)
-                .filter(a -> a.getStatus() != AufgabenStatus.ABGESCHLOSSEN)
-                .collect(Collectors.groupingBy(Aufgabe::getMitarbeiter, Collectors.counting()));
     }
 }

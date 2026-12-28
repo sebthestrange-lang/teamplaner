@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<body>
+
+<!-- Umschalter zwischen den Ansichten der Aufgaben; der Filter bleibt dabei erhalten -->
+<div th:fragment="ansichten(aktiv)" class="btn-group" role="group" aria-label="Ansicht">
+    <a th:replace="~{:: ansicht(@{/aufgaben}, 'list-ul', 'Liste', ${aktiv == 'liste'})}"></a>
+    <a th:replace="~{:: ansicht(@{/aufgaben/board}, 'kanban', 'Board', ${aktiv == 'board'})}"></a>
+    <a th:replace="~{:: ansicht(@{/zeitplan}, 'bar-chart-steps', 'Zeitplan', ${aktiv == 'zeitplan'})}"></a>
+</div>
+
+<a th:fragment="ansicht(adresse, icon, text, aktiv)" th:href="${adresse}" data-mit-filter th:title="${text}"
+   th:class="'btn ' + (${aktiv} ? 'btn-primary' : 'btn-outline-secondary')" th:aria-current="${aktiv} ? 'page'">
+    <i th:class="'bi bi-' + ${icon}"></i><span class="d-none d-sm-inline ms-1" th:text="${text}"></span>
+</a>
+
+<!-- Steht unter Liste und Board, wenn dort passende Aufgaben fehlen -->
+<p th:fragment="langeErledigt" th:if="${uebersicht.ausgeblendet() > 0}" class="small text-muted text-center my-3">
+    <span th:text="${uebersicht.ausgeblendet() == 1 ? 'Eine Aufgabe ist' : uebersicht.ausgeblendet() + ' Aufgaben sind'} + ' seit über acht Wochen erledigt und ausgeblendet.'"></span>
+    <a th:href="${mitLangeErledigten}">Auch zeigen</a>
+</p>
+
+<!-- Gemeinsame Filterleiste; mitStatus entfällt im Board, dort sind die Status die Spalten -->
+<div th:fragment="filterleiste(ziel, mitStatus)" class="card card-custom mb-4">
+    <div class="card-body py-3">
+        <form th:action="${ziel}" method="get" class="row g-2 align-items-end" data-filter>
+            <button type="button" class="btn btn-sm btn-outline-secondary filter-schalter" aria-expanded="false">
+                <i class="bi bi-funnel me-1"></i>Filter
+            </button>
+            <div class="col-6 col-md-2">
+                <label for="filterTeam" class="form-label small text-muted mb-1">Team</label>
+                <select id="filterTeam" name="teamId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle</option>
+                    <option th:each="team : ${teams}" th:value="${team.id}" th:text="${team.name}"
+                            th:selected="${filter.teamId == team.id}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filterMitarbeiter" class="form-label small text-muted mb-1">Mitarbeiter</label>
+                <select id="filterMitarbeiter" name="mitarbeiterId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle</option>
+                    <option th:each="ma : ${mitarbeiter}" th:value="${ma.id}" th:text="${ma.vollstaendigerName}"
+                            th:selected="${filter.mitarbeiterId == ma.id}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filterProjekt" class="form-label small text-muted mb-1">Projekt</label>
+                <select id="filterProjekt" name="projektId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle</option>
+                    <option th:each="p : ${projekte}" th:value="${p.id}" th:text="${p.name}"
+                            th:selected="${filter.projektId == p.id}"></option>
+                </select>
+            </div>
+            <div th:if="${mitStatus}" class="col-6 col-md-2">
+                <label for="filterStatus" class="form-label small text-muted mb-1">Status</label>
+                <select id="filterStatus" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle</option>
+                    <option th:each="s : ${aufgabenStatus}" th:value="${s.name()}" th:text="${s.bezeichnung}"
+                            th:selected="${filter.status == s}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filterPrioritaet" class="form-label small text-muted mb-1">Priorität</label>
+                <select id="filterPrioritaet" name="prioritaet" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle</option>
+                    <option th:each="p : ${prioritaeten}" th:value="${p.name()}" th:text="${p.bezeichnung}"
+                            th:selected="${filter.prioritaet == p}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filterTag" class="form-label small text-muted mb-1">Tag</label>
+                <select id="filterTag" name="tagId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle</option>
+                    <option th:each="tag : ${tags}" th:value="${tag.id}" th:text="${tag.name}"
+                            th:selected="${filter.tagId == tag.id}"></option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filterFaelligkeit" class="form-label small text-muted mb-1">Fälligkeit</label>
+                <select id="filterFaelligkeit" name="faelligkeit" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Alle</option>
+                    <option value="heute" th:selected="${filter.faelligkeit == 'heute'}">Heute</option>
+                    <option value="woche" th:selected="${filter.faelligkeit == 'woche'}">Nächste 7 Tage</option>
+                    <option value="ueberfaellig" th:selected="${filter.faelligkeit == 'ueberfaellig'}">Überfällig</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-4">
+                <label for="filterSuche" class="form-label small text-muted mb-1">Suche</label>
+                <input type="text" id="filterSuche" name="suche" class="form-control form-control-sm"
+                       placeholder="Titel, Beschreibung..." th:value="${filter.suche}">
+            </div>
+            <div th:if="${filter.alle}" class="d-none"> <!-- erscheint als Badge -->
+                <input type="checkbox" id="filterAlle" name="alle" value="true" checked>
+                <label for="filterAlle">Auch lange Erledigtes</label>
+            </div>
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1">
+                    <i class="bi bi-funnel me-1"></i>Filtern
+                </button>
+                <a th:href="${ziel}" class="btn btn-sm btn-light" title="Alle Filter zurücksetzen"
+                   th:if="${filter.teamId != null or filter.mitarbeiterId != null or filter.projektId != null or (mitStatus and filter.status != null) or filter.prioritaet != null or !#strings.isEmpty(filter.faelligkeit) or !#strings.isEmpty(filter.suche) or filter.tagId != null or filter.alle}">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

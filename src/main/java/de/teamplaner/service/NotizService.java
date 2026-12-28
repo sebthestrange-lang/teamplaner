@@ -50,10 +50,9 @@ public class NotizService {
 
     @Transactional
     public void loeschen(Long id) {
-        if (!notizRepository.existsById(id)) {
-            throw new EntityNotFoundException("Notiz", id);
-        }
-        notizRepository.deleteById(id);
+        Notiz notiz = notizRepository.findByIdAndOrganisationId(id, orgContext.getOrgId())
+                .orElseThrow(() -> new EntityNotFoundException("Notiz", id));
+        notizRepository.delete(notiz);
         auditService.log("Notiz", id, "DELETE");
     }
 }

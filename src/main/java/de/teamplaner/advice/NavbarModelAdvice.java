@@ -1,6 +1,7 @@
 package de.teamplaner.advice;
 
 import de.teamplaner.service.AufgabeService;
+import de.teamplaner.service.MeinTagService;
 import de.teamplaner.service.TodoService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -14,6 +15,16 @@ public class NavbarModelAdvice {
 
     private final TodoService todoService;
     private final AufgabeService aufgabeService;
+    private final MeinTagService meinTagService;
+
+    @ModelAttribute("sidebarHeuteFuerMich")
+    public long sidebarHeuteFuerMich() {
+        try {
+            return meinTagService.anzahlHeuteDran();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
 
     @ModelAttribute("sidebarOffeneTodos")
     public long sidebarOffeneTodos() {

@@ -12,7 +12,7 @@ public class MitarbeiterSpecification {
     public static Specification<Mitarbeiter> withFilter(MitarbeiterFilterDTO filter) {
         return hatTeam(filter.getTeamId())
                 .and(hatRolle(filter.getRolle()))
-                .and(enthältSuchtext(filter.getSuche()));
+                .and(Textsuche.inFeldern(filter.getSuche(), "vorname", "nachname", "email"));
     }
 
     private static Specification<Mitarbeiter> hatTeam(Long teamId) {
@@ -24,15 +24,5 @@ public class MitarbeiterSpecification {
         if (!StringUtils.hasText(rolle)) return Specification.unrestricted();
         return (root, query, cb) ->
                 cb.like(cb.lower(root.get("rolle")), "%" + rolle.toLowerCase() + "%");
-    }
-
-    private static Specification<Mitarbeiter> enthältSuchtext(String suche) {
-        if (!StringUtils.hasText(suche)) return Specification.unrestricted();
-        String muster = "%" + suche.toLowerCase() + "%";
-        return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("vorname")), muster),
-                cb.like(cb.lower(root.get("nachname")), muster),
-                cb.like(cb.lower(root.get("email")), muster)
-        );
     }
 }

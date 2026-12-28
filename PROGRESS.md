@@ -139,6 +139,9 @@ Spring Boot + Thymeleaf + Bootstrap 5 + H2 (dateibasiert)
 
 ## Phase 6 – Todo-Modul
 
+> Seit Phase 13 ist die Priorität eine Zahl ab 1 (1 = am dringendsten). Das Enum `TodoPrioritaet` und der Filter
+> nach Priorität sind damit entfallen.
+
 ### Enum & Entity
 - [x] Enum `TodoPrioritaet` (NIEDRIG, MITTEL, HOCH, KRITISCH) – mit zugeordneter Farbe
   - NIEDRIG → `#10b981` (Grün)
@@ -243,6 +246,68 @@ Spring Boot + Thymeleaf + Bootstrap 5 + H2 (dateibasiert)
 
 ---
 
+## Phasen 9–23 – Erweiterungen (Mai bis September 2026)
+
+| Phase | Inhalt |
+|-------|--------|
+| 9     | Login mit Spring Security, Rollen ADMIN / MANAGER / LESER, Benutzerverwaltung |
+| 10    | Notizen für Teams und Mitarbeiter |
+| 11    | Organisationen mit getrennten Daten |
+| 12    | Meetings – umgesetzt und wieder entfernt |
+| 13    | Todo-Priorität als Zahl statt Enum |
+| 14    | Versionsanzeige in der Seitenleiste |
+| 15    | Passwort-Reset durch ADMIN, Audit-Log |
+| 16    | Kanban-Board |
+| 17    | Globale Suche |
+| 18    | Kommentare an Aufgaben |
+| 19    | Tags |
+| 20    | E-Mail-Erinnerungen |
+| 22    | Wiederkehrende Todos |
+| 23    | Abhängigkeiten zwischen Aufgaben |
+
+Außerdem: Sicherung der Datenbank, PM-Link an Projekten, Breadcrumbs, sortierbare Tabellen.
+
+---
+
+## Phase 24 – Profil, Kalender, Exporte (Dezember 2026)
+- [x] Eigenes Passwort ändern (`/profil`); andere Geräte werden dabei abgemeldet
+- [x] Monatskalender (`/kalender`) mit den Fälligkeiten von Projekten, Aufgaben und Todos
+- [x] CSV-Export auch für Projekte, Mitarbeiter und Todos, jeweils mit den aktiven Filtern
+
+---
+
+## Phase 25 – Testsuite und Fehlerbehebung (Dezember 2026)
+- [x] Automatische Tests: Unit-Tests je Service, Abfragen gegen H2, HTTP-Tests aller Seiten und Rollen
+- [x] Behobene Fehler
+  - Listen für Aufgaben, Projekte, Mitarbeiter und Todos brachen mitten in der Seite ab
+  - Auf dem Smartphone blieb der Inhalt aller Seiten leer
+  - Bearbeiten von Aufgaben, Projekten und Todos löschte das Fälligkeitsdatum; bei Aufgaben fehlte das Abschlussdatum
+  - Sicherung war für MANAGER abrufbar, Upload konnte außerhalb von `data/` schreiben, Einspielen scheiterte
+  - Fremde Einträge anderer Organisationen ließen sich zuweisen, überschreiben oder löschen
+  - Gesperrte und herabgestufte Benutzer arbeiteten in offenen Sitzungen weiter
+  - `javascript:`-Adressen als PM-Link möglich
+  - Abgewählte E-Mail-Erinnerungen wurden nicht gespeichert
+  - Ein nicht antwortender Mailserver blockierte alle weiteren Erinnerungen (Zeitlimit fehlte)
+  - Wiederkehrende Todos erzeugten doppelte oder schon überfällige Nachfolger
+  - Falsche Adressen und Eingaben führten zu Serverfehlern statt zu verständlichen Meldungen
+  - ID-Zähler konnte nach einem harten Abbruch zurückfallen (siehe `IdZaehlerCallback`)
+
+---
+
+## Phase 26 – Bedienung und Überblick (Dezember 2026)
+- [x] Dunkles Design: hell, dunkel oder wie im System, umschaltbar in der Seitenleiste
+- [x] Schnellsuche mit Strg+K von jeder Seite aus
+- [x] Schnelleingabe: „Angebot schreiben morgen !hoch @Anna #Design +Relaunch“ wird zur fertigen Aufgabe, ähnlich bei Todos
+- [x] Mein Tag (`/mein-tag`): die eigenen Aufgaben nach Dringlichkeit; dafür lässt sich ein Konto mit einem Mitarbeiter verbinden
+- [x] Zeitplan (`/zeitplan`): Aufgaben als Balken, Termine durch Ziehen oder mit den Pfeiltasten ändern; neues Feld „Beginn“ an Aufgaben
+- [x] Aufgaben nach Dringlichkeit sortiert; seit über acht Wochen Erledigtes ist ausgeblendet und lässt sich einblenden
+- [x] Filter auf dem Smartphone eingeklappt
+- [x] Listen, Board, Zeitplan und Dashboard brauchen auch bei vielen Aufgaben nur wenige Datenbankabfragen
+- [~] Checklisten in Aufgaben: Datenbank und Serverseite stehen, Oberfläche und Tests fehlen noch
+- [ ] Letzte Prüfungen im Browser, README ergänzen
+
+---
+
 ## Filter-Konzept (Globale Anforderung)
 Filter werden in allen Listen-Ansichten konsequent umgesetzt. Die Filterwerte werden als URL-Parameter übergeben, damit Links teilbar und bookmarkbar sind.
 
@@ -269,7 +334,6 @@ Filter werden in allen Listen-Ansichten konsequent umgesetzt. Die Filterwerte we
 - [x] Freitextsuche (Name, Beschreibung)
 
 ### Todo-Filter (`/todos`)
-- [x] Filter nach Priorität
 - [x] Filter nach Status (offen, erledigt, überfällig, heute fällig)
 - [x] Freitextsuche (Titel)
 - [x] „Filter zurücksetzen"-Button
@@ -282,7 +346,7 @@ Filter werden in allen Listen-Ansichten konsequent umgesetzt. Die Filterwerte we
   - [x] `MitarbeiterSpecification`
   - [x] `TodoSpecification`
 - [x] Filterformular behält gewählte Werte nach Submit (Thymeleaf `th:value`)
-- [x] Aktive Filter als Badges anzeigen mit Einzel-Entfernen-Option
+- [x] Aktive Filter als Badges anzeigen mit Einzel-Entfernen-Option (Aufgaben, Projekte, Mitarbeiter)
 
 ---
 
@@ -391,9 +455,10 @@ Filter werden in allen Listen-Ansichten konsequent umgesetzt. Die Filterwerte we
 ---
 
 ## Offene Entscheidungen
-- [ ] Soll ein Benutzer-Login (Spring Security) ergänzt werden?
-- [ ] Sollen Benachrichtigungen bei Fälligkeit implementiert werden?
-- [ ] Soll ein Dark Mode unterstützt werden?
+- [x] Soll ein Benutzer-Login (Spring Security) ergänzt werden? → Phase 9
+- [x] Sollen Benachrichtigungen bei Fälligkeit implementiert werden? → Phase 20
+- [ ] Soll eine Sicherung direkt in der App eingespielt werden können? Bisher bewusst nicht: H2-Skripte können Code ausführen.
+- [x] Soll ein Dark Mode unterstützt werden? → Phase 26
 
 ---
 
@@ -412,3 +477,7 @@ Filter werden in allen Listen-Ansichten konsequent umgesetzt. Die Filterwerte we
 | 2026-05-08 | Phase 7 abgeschlossen: CSV-Export, H2-Profil, Favicon, README          |
 | 2026-05-08 | Mitarbeiter-Zuweisung direkt im Team implementiert (Phase 8)            |
 | 2026-05-08 | Team-Auslastung (Fortschrittsbalken + Stat-Kacheln) implementiert       |
+| 2026-12-28 | Phasen 9–23 nachgetragen, überholte Angaben zu Todos und Filtern korrigiert |
+| 2026-12-28 | Phase 24: eigenes Passwort, Kalender, CSV-Export für alle Listen      |
+| 2026-12-28 | Phase 25: Testsuite aufgebaut und gefundene Fehler behoben            |
+| 2026-12-28 | Phase 26 begonnen: dunkles Design, Schnellsuche, Schnelleingabe, Mein Tag, Zeitplan |

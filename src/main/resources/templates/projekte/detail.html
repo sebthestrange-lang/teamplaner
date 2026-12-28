@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="de">
 <head><title th:text="${projekt.name}">Projekt</title></head>
@@ -35,7 +36,7 @@
                     <i class="bi bi-calendar3 me-1"></i>
                     Fällig: <span th:text="${#temporals.format(projekt.faelligAm, 'dd.MM.yyyy')}"></span>
                 </span>
-                <span th:if="${projekt.pmLink}">
+                <span th:if="${projekt.hatPmLink()}">
                     <i class="bi bi-link-45deg me-1"></i>
                     <a th:href="${projekt.pmLink}" target="_blank" rel="noreferrer"
                        class="text-decoration-none text-muted">Externer PM-Link</a>
@@ -43,16 +44,21 @@
             </div>
         </div>
         <div class="d-flex gap-2 flex-shrink-0">
-            <a th:href="@{/aufgaben/neu(projektId=${projekt.id})}" class="btn btn-outline-success">
-                <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Aufgabe</span>
+            <a th:href="@{/zeitplan(projektId=${projekt.id})}" class="btn btn-outline-secondary" title="Zeitplan">
+                <i class="bi bi-bar-chart-steps"></i><span class="d-none d-md-inline ms-1">Zeitplan</span>
             </a>
-            <a th:href="@{/projekte/{id}/bearbeiten(id=${projekt.id})}" class="btn btn-outline-primary">
-                <i class="bi bi-pencil"></i><span class="d-none d-sm-inline ms-1">Bearbeiten</span>
-            </a>
-            <button type="button" class="btn btn-outline-danger"
-                    th:onclick="'loeschenBestaetigen(\'/projekte/' + ${projekt.id} + '/loeschen\')'">
-                <i class="bi bi-trash"></i>
-            </button>
+            <th:block sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+                <a th:href="@{/aufgaben/neu(projektId=${projekt.id})}" class="btn btn-outline-success">
+                    <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Aufgabe</span>
+                </a>
+                <a th:href="@{/projekte/{id}/bearbeiten(id=${projekt.id})}" class="btn btn-outline-primary">
+                    <i class="bi bi-pencil"></i><span class="d-none d-sm-inline ms-1">Bearbeiten</span>
+                </a>
+                <button type="button" class="btn btn-outline-danger"
+                        th:onclick="'loeschenBestaetigen(\'/projekte/' + ${projekt.id} + '/loeschen\', \'Alle Aufgaben des Projekts werden mitgelöscht.\')'">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </th:block>
         </div>
     </div>
 
@@ -90,13 +96,13 @@
                 <div th:unless="${#lists.isEmpty(beteiligte)}" class="p-3">
                     <div th:each="ma : ${beteiligte}" class="d-flex align-items-center gap-3 mb-3">
                         <div class="avatar flex-shrink-0"
-                             th:style="'background-color:' + ${ma.team?.farbe ?: '#6366f1'}"
+                             th:style="'--farbe:' + ${ma.farbe}"
                              th:text="${ma.initialen}"></div>
                         <div class="flex-grow-1">
                             <div class="fw-medium small">
                                 <a th:href="@{/mitarbeiter/{id}(id=${ma.id})}"
                                    th:text="${ma.vollstaendigerName}"
-                                   class="text-decoration-none text-dark"></a>
+                                   class="text-decoration-none text-body"></a>
                             </div>
                             <div class="d-flex gap-2 mt-1">
                                 <span class="badge bg-warning-soft text-warning small"
@@ -115,7 +121,7 @@
             <div class="card card-custom">
                 <div class="card-header-custom d-flex justify-content-between align-items-center">
                     <h5 class="mb-0"><i class="bi bi-check2-square me-2"></i>Aufgaben</h5>
-                    <a th:href="@{/aufgaben/neu(projektId=${projekt.id})}" class="btn btn-sm btn-outline-primary">
+                    <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:href="@{/aufgaben/neu(projektId=${projekt.id})}" class="btn btn-sm btn-outline-primary">
                         <i class="bi bi-plus-lg me-1"></i>Neue Aufgabe
                     </a>
                 </div>
@@ -138,22 +144,22 @@
                             <td class="fw-medium">
                                 <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}"
                                    th:text="${aufgabe.titel}"
-                                   class="text-decoration-none text-dark"></a>
+                                   class="text-decoration-none text-body"></a>
                             </td>
-                            <td>
+                            <td th:data-sort="${aufgabe.prioritaet.ordinal()}">
                                 <span th:class="'badge rounded-pill bg-' + ${aufgabe.prioritaet.bootstrapKlasse}"
                                       th:text="${aufgabe.prioritaet.bezeichnung}"></span>
                             </td>
                             <td>
                                 <span th:if="${aufgabe.mitarbeiter}" class="d-flex align-items-center gap-1">
                                     <span class="avatar-xs"
-                                          th:style="'background-color:' + ${aufgabe.mitarbeiter.team?.farbe ?: '#6366f1'}"
+                                          th:style="'--farbe:' + ${aufgabe.mitarbeiter.farbe}"
                                           th:text="${aufgabe.mitarbeiter.initialen}"></span>
                                     <span class="small" th:text="${aufgabe.mitarbeiter.vollstaendigerName}"></span>
                                 </span>
                                 <span th:unless="${aufgabe.mitarbeiter}" class="text-muted">—</span>
                             </td>
-                            <td>
+                            <td th:data-sort="${aufgabe.status.ordinal()}">
                                 <span th:class="'badge rounded-pill bg-' + ${aufgabe.status.bootstrapKlasse}"
                                       th:text="${aufgabe.status.bezeichnung}"></span>
                             </td>

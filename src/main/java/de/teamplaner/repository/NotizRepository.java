@@ -6,10 +6,13 @@ import de.teamplaner.model.Team;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface NotizRepository extends JpaRepository<Notiz, Long> {
 
     List<Notiz> findByTeamOrderByErstelltAmDesc(Team team);
 
     List<Notiz> findByMitarbeiterOrderByErstelltAmDesc(Mitarbeiter mitarbeiter);
+
+    Optional<Notiz> findByIdAndOrganisationId(Long id, Long organisationId);
 }

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
       xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       layout:decorate="~{layout}"
       lang="de">
 <head><title>Todos</title></head>
@@ -14,62 +15,51 @@
         </ol>
     </nav>
 
-    <div class="page-header mb-4">
+    <div class="page-header mb-4 d-flex justify-content-between align-items-center">
         <h1 class="page-title">Todos</h1>
+        <div class="d-flex gap-2">
+            <a th:href="@{/todos/export}" class="btn btn-outline-secondary" data-mit-filter>
+                <i class="bi bi-download"></i><span class="d-none d-sm-inline ms-1">CSV</span>
+            </a>
+            <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:href="@{/todos/neu}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Neues Todo</span>
+            </a>
+        </div>
     </div>
 
     <!-- Schnell-Anlegen -->
-    <div class="card card-custom mb-4">
-        <div class="card-body py-3">
-            <form th:action="@{/todos}" method="post" th:object="${schnellTodo}"
-                  class="row g-2 align-items-end">
-                <div class="col-12 col-md-5">
-                    <input type="text" th:field="*{titel}"
-                           th:class="'form-control' + (${#fields.hasErrors('titel')} ? ' is-invalid' : '')"
-                           placeholder="Neues Todo eingeben...">
-                    <div th:if="${#fields.hasErrors('titel')}" class="invalid-feedback"
-                         th:errors="*{titel}"></div>
-                </div>
-                <div class="col-5 col-sm-4 col-md-3">
-                    <input type="number" th:field="*{prioritaet}" class="form-control"
-                           placeholder="Priorität (1=höchste)" min="1">
-                </div>
-                <div class="col-7 col-sm-4 col-md-2">
-                    <input type="date" th:field="*{faelligAm}" class="form-control">
-                </div>
-                <div class="col-12 col-sm-4 col-md-2">
-                    <button type="submit" class="btn btn-primary w-100">
-                        <i class="bi bi-plus-lg me-1"></i>Hinzufügen
-                    </button>
-                </div>
-            </form>
-        </div>
+    <div sec:authorize="hasAnyRole('ADMIN','MANAGER')" class="card card-custom mb-3">
+        <form th:action="@{/todos/schnell}" method="post" class="card-body py-3">
+            <th:block th:replace="~{fragments/schnelleingabe :: eingabe(@{/todos/schnell/vorschau}, 'Neues Todo',
+                'Blumen gießen jeden Montag !hoch')}"></th:block>
+        </form>
     </div>
 
     <!-- Filter -->
     <div class="card card-custom mb-4">
         <div class="card-body py-2">
             <form th:action="@{/todos}" method="get" class="d-flex gap-2 align-items-center flex-wrap">
+                <input type="hidden" name="status" th:if="${!#strings.isEmpty(filter.status)}" th:value="${filter.status}">
                 <!-- Status-Filter Buttons -->
                 <div class="filter-btn-scroll">
                 <div class="btn-group btn-group-sm" role="group">
-                    <a th:href="@{/todos}" class="btn"
+                    <a th:href="@{/todos(suche=${filter.suche})}" class="btn"
                        th:class="'btn btn-sm ' + (${filter.status == null or filter.status == ''} ? 'btn-primary' : 'btn-outline-secondary')">
                         Alle
                     </a>
-                    <a th:href="@{/todos(status='offen')}" class="btn"
+                    <a th:href="@{/todos(status='offen',suche=${filter.suche})}" class="btn"
                        th:class="'btn btn-sm ' + (${filter.status == 'offen'} ? 'btn-primary' : 'btn-outline-secondary')">
                         Offen
                     </a>
-                    <a th:href="@{/todos(status='erledigt')}" class="btn"
+                    <a th:href="@{/todos(status='erledigt',suche=${filter.suche})}" class="btn"
                        th:class="'btn btn-sm ' + (${filter.status == 'erledigt'} ? 'btn-success' : 'btn-outline-secondary')">
                         Erledigt
                     </a>
-                    <a th:href="@{/todos(status='ueberfaellig')}" class="btn"
+                    <a th:href="@{/todos(status='ueberfaellig',suche=${filter.suche})}" class="btn"
                        th:class="'btn btn-sm ' + (${filter.status == 'ueberfaellig'} ? 'btn-danger' : 'btn-outline-secondary')">
                         Überfällig
                     </a>
-                    <a th:href="@{/todos(status='heute')}" class="btn"
+                    <a th:href="@{/todos(status='heute',suche=${filter.suche})}" class="btn"
                        th:class="'btn btn-sm ' + (${filter.status == 'heute'} ? 'btn-warning' : 'btn-outline-secondary')">
                         Heute
                     </a>
@@ -83,8 +73,8 @@
                     <button type="submit" class="btn btn-sm btn-outline-secondary">
                         <i class="bi bi-search"></i>
                     </button>
-                    <a th:href="@{/todos}" class="btn btn-sm btn-light"
-                       th:if="${#strings.hasText(filter.suche)}">
+                    <a th:href="@{/todos(status=${filter.status})}" class="btn btn-sm btn-light" title="Suche zurücksetzen"
+                       th:if="${!#strings.isEmpty(filter.suche)}">
                         <i class="bi bi-x-lg"></i>
                     </a>
                 </div>
@@ -116,8 +106,8 @@
                                 <span th:text="${todo.wiederholung.bezeichnung}"></span>
                             </small>
                         </div>
-                        <span class="badge rounded-pill ms-2 flex-shrink-0"
-                              th:style="'background-color:' + (${todo.prioritaet <= 2} ? '#ef444422' : (${todo.prioritaet <= 4} ? '#f59e0b22' : '#6366f122')) + '; color:' + (${todo.prioritaet <= 2} ? '#ef4444' : (${todo.prioritaet <= 4} ? '#f59e0b' : '#6366f1'))"
+                        <span class="badge rounded-pill farbchip ms-2 flex-shrink-0"
+                              th:style="'--farbe:' + (${todo.prioritaet <= 2} ? '#ef4444' : (${todo.prioritaet <= 4} ? '#f59e0b' : '#6366f1'))"
                               th:text="'#' + ${todo.prioritaet}"></span>
                     </div>
 
@@ -134,7 +124,7 @@
                         Erledigt: <span th:text="${#temporals.format(todo.erledigtAm, 'dd.MM.yyyy')}"></span>
                     </div>
                 </div>
-                <div class="card-footer bg-transparent border-top-0 pt-0 pb-3 px-3 d-flex gap-2">
+                <div sec:authorize="hasAnyRole('ADMIN','MANAGER')" class="card-footer bg-transparent border-top-0 pt-0 pb-3 px-3 d-flex gap-2">
                     <!-- Toggle erledigt -->
                     <form th:action="@{/todos/{id}/erledigt(id=${todo.id})}" method="post" class="flex-grow-1">
                         <button type="submit"

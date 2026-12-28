@@ -7,6 +7,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 public class AufgabeSpecification {
 
@@ -19,18 +20,14 @@ public class AufgabeSpecification {
                 .and(hatStatus(filter.getStatus()))
                 .and(hatPrioritaet(filter.getPrioritaet()))
                 .and(hatFaelligkeit(filter.getFaelligkeit()))
-                .and(enthältSuchtext(filter.getSuche()))
+                .and(Textsuche.inFeldern(filter.getSuche(), "titel", "beschreibung"))
                 .and(hatTag(filter.getTagId()));
     }
 
-    public static Specification<Aufgabe> withFilterIgnoreStatus(AufgabeFilterDTO filter) {
-        return hatTeam(filter.getTeamId())
-                .and(hatMitarbeiter(filter.getMitarbeiterId()))
-                .and(hatProjekt(filter.getProjektId()))
-                .and(hatPrioritaet(filter.getPrioritaet()))
-                .and(hatFaelligkeit(filter.getFaelligkeit()))
-                .and(enthältSuchtext(filter.getSuche()))
-                .and(hatTag(filter.getTagId()));
+    /** Abgeschlossen vor diesem Zeitpunkt; ohne bekanntes Abschlussdatum trifft es nicht zu. */
+    public static Specification<Aufgabe> erledigtVor(LocalDateTime zeitpunkt) {
+        return (root, query, cb) -> cb.and(cb.isNotNull(root.get("abgeschlossenAm")),
+                cb.lessThan(root.get("abgeschlossenAm"), zeitpunkt));
     }
 
     private static Specification<Aufgabe> hatTeam(Long teamId) {
@@ -74,15 +71,6 @@ public class AufgabeSpecification {
             );
             default -> Specification.unrestricted();
         };
-    }
-
-    private static Specification<Aufgabe> enthältSuchtext(String suche) {
-        if (!StringUtils.hasText(suche)) return Specification.unrestricted();
-        String muster = "%" + suche.toLowerCase() + "%";
-        return (root, query, cb) -> cb.or(
-                cb.like(cb.lower(root.get("titel")), muster),
-                cb.like(cb.lower(root.get("beschreibung")), muster)
-        );
     }
 
     private static Specification<Aufgabe> hatTag(Long tagId) {

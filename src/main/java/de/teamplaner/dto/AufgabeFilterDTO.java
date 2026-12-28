@@ -14,4 +14,6 @@ public class AufgabeFilterDTO {
     private String faelligkeit;
     private String suche;
     private Long tagId;
+    /** Zeigt auch, was schon lange erledigt ist. */
+    private boolean alle;
 }

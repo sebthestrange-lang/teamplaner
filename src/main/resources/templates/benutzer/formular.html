@@ -52,12 +52,15 @@
 
                         <div class="mb-3" th:if="${istNeu}">
                             <label for="organisationId" class="form-label">Organisation <span class="text-danger">*</span></label>
-                            <select id="organisationId" th:field="*{organisationId}" class="form-select">
+                            <select id="organisationId" th:field="*{organisationId}"
+                                    th:class="'form-select' + (${#fields.hasErrors('organisationId')} ? ' is-invalid' : '')">
                                 <option value="">Bitte wählen...</option>
                                 <option th:each="org : ${organisationen}"
                                         th:value="${org.id}"
                                         th:text="${org.name}"></option>
                             </select>
+                            <div th:if="${#fields.hasErrors('organisationId')}" class="invalid-feedback"
+                                 th:errors="*{organisationId}"></div>
                         </div>
 
                         <div class="mb-3">
@@ -86,10 +89,7 @@
                         <div class="mb-3">
                             <label for="passwortBestaetigung" class="form-label">Passwort bestätigen</label>
                             <input type="password" id="passwortBestaetigung" th:field="*{passwortBestaetigung}"
-                                   th:class="'form-control' + (${#fields.hasErrors('passwortBestaetigung')} ? ' is-invalid' : '')"
-                                   placeholder="••••••••" autocomplete="new-password">
-                            <div th:if="${#fields.hasErrors('passwortBestaetigung')}" class="invalid-feedback"
-                                 th:errors="*{passwortBestaetigung}"></div>
+                                   class="form-control" placeholder="••••••••" autocomplete="new-password">
                         </div>
 
                         <div class="mb-4">

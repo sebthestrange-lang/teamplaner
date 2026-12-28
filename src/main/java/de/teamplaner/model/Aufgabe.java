@@ -3,14 +3,19 @@ package de.teamplaner.model;
 import de.teamplaner.model.enums.AufgabenStatus;
 import de.teamplaner.model.enums.Prioritaet;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Entity
@@ -22,6 +27,12 @@ import java.util.Set;
 @Builder
 @EqualsAndHashCode(of = "id")
 public class Aufgabe {
+
+    /** Früheste Fälligkeit zuerst, am selben Tag das Wichtigste. */
+    public static final Comparator<Aufgabe> NACH_DRINGLICHKEIT = Comparator
+            .comparing(Aufgabe::getFaelligAm, Comparator.nullsLast(Comparator.naturalOrder()))
+            .thenComparing(Aufgabe::getPrioritaet, Comparator.reverseOrder())
+            .thenComparing(Aufgabe::getTitel);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,6 +51,7 @@ public class Aufgabe {
     private Organisation organisation;
 
     @NotBlank(message = "Titel darf nicht leer sein")
+    @Size(max = 255, message = "Titel darf höchstens 255 Zeichen haben")
     @Column(nullable = false)
     private String titel;
 
@@ -55,6 +67,9 @@ public class Aufgabe {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private AufgabenStatus status;
+
+    @Column(name = "beginn_am")
+    private LocalDate beginnAm;
 
     @Column(name = "faellig_am")
     private LocalDate faelligAm;
@@ -83,6 +98,20 @@ public class Aufgabe {
     )
     @Builder.Default
     private Set<Aufgabe> blockiertVon = new HashSet<>();
+
+    @OneToMany(mappedBy = "aufgabe", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position")
+    @Builder.Default
+    private List<Checklistenpunkt> checkliste = new ArrayList<>();
+
+    @AssertTrue(message = "Der Beginn darf nicht nach der Fälligkeit liegen")
+    public boolean isZeitraumGueltig() {
+        return beginnAm == null || faelligAm == null || !beginnAm.isAfter(faelligAm);
+    }
+
+    public long checklisteErledigt() {
+        return checkliste.stream().filter(Checklistenpunkt::isErledigt).count();
+    }
 
     public boolean hatOffeneBlocker() {
         return blockiertVon.stream().anyMatch(a -> a.getStatus() != AufgabenStatus.ABGESCHLOSSEN);

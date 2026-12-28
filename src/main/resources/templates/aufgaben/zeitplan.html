@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      layout:decorate="~{layout}"
+      lang="de">
+<head><title>Zeitplan</title></head>
+<body>
+<main layout:fragment="content"
+      th:with="schreiben=${#authorization.expression('hasAnyRole(''ADMIN'',''MANAGER'')')}">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">Dashboard</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/aufgaben}">Aufgaben</a></li>
+            <li class="breadcrumb-item active">Zeitplan</li>
+        </ol>
+    </nav>
+
+    <div class="page-header mb-4 d-flex justify-content-between align-items-center">
+        <h1 class="page-title">Zeitplan</h1>
+        <div class="d-flex gap-2 flex-wrap justify-content-end page-header-actions">
+            <div th:replace="~{aufgaben/filter :: ansichten('zeitplan')}"></div>
+            <a sec:authorize="hasAnyRole('ADMIN','MANAGER')" th:href="@{/aufgaben/neu}" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i><span class="d-none d-sm-inline ms-1">Neue Aufgabe</span>
+            </a>
+        </div>
+    </div>
+
+    <div th:replace="~{aufgaben/filter :: filterleiste(@{/zeitplan}, true)}"></div>
+
+    <div class="card card-custom mb-4 overflow-hidden">
+        <div class="card-header-custom d-flex flex-wrap align-items-center gap-2">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Maßstab">
+                <button type="button" class="btn btn-outline-secondary" data-massstab="tage">Tage</button>
+                <button type="button" class="btn btn-outline-secondary" data-massstab="wochen">Wochen</button>
+                <button type="button" class="btn btn-outline-secondary" data-massstab="monate">Monate</button>
+            </div>
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-zu-heute>Heute</button>
+            <div class="zeitplan-legende ms-lg-auto">
+                <span><i class="zeitplan-balken"></i>Offen</span>
+                <span><i class="zeitplan-balken in-bearbeitung"></i>In Bearbeitung</span>
+                <span><i class="zeitplan-balken erledigt"></i>Erledigt</span>
+                <span><i class="zeitplan-verzug"></i>Überfällig seit</span>
+                <span><i class="bi bi-flag-fill"></i>Projekt fällig</span>
+            </div>
+        </div>
+
+        <div class="zeitplan" data-zoom="wochen">
+            <div class="zeitplan-inhalt" data-frisch="zeitplan" th:data-beginn="${plan.beginn()}"
+                 th:style="|--tage:${plan.tage()};--heute:${plan.position(heute)}|">
+
+                <div th:if="${plan.gruppen().isEmpty()}" class="empty-state">
+                    <i class="bi bi-bar-chart-steps fs-1"></i>
+                    <h2 class="h6 mt-3 mb-1">Keine Aufgaben mit Termin gefunden</h2>
+                    <span class="small">Aufgaben erscheinen hier, sobald sie eine Fälligkeit haben.</span>
+                </div>
+
+                <th:block th:unless="${plan.gruppen().isEmpty()}">
+                    <div class="zeitplan-kopf" aria-hidden="true">
+                        <div class="zeitplan-name"></div>
+                        <div class="zeitplan-achse">
+                            <span th:each="monat : ${plan.monate()}" class="zeitplan-monat"
+                                  th:style="|--von:${monat.von()};--dauer:${monat.dauer()}|"><b th:text="${monat.text()}"></b></span>
+                            <span th:each="woche : ${plan.wochen()}" class="zeitplan-woche"
+                                  th:style="|--von:${woche.von()};--dauer:${woche.dauer()}|" th:text="${woche.text()}"></span>
+                            <span th:each="tag, stelle : ${plan.einzelneTage()}" class="zeitplan-tag"
+                                  th:classappend="${tag.dayOfWeek.value > 5} ? 'text-muted'"
+                                  th:style="|--von:${stelle.index};--dauer:1|" th:text="${tag.dayOfMonth}"></span>
+                            <span class="zeitplan-heute-marke">Heute</span>
+                        </div>
+                    </div>
+
+                    <div th:each="gruppe : ${plan.gruppen()}" th:with="projekt=${gruppe.projekt()}"
+                         th:style="'--farbe:' + (${projekt?.farbe} ?: 'var(--grau)')">
+                        <div class="zeitplan-zeile zeitplan-gruppe">
+                            <div class="zeitplan-name" th:data-gleiten="'gruppe-' + ${projekt?.id}">
+                                <a th:if="${projekt}" th:href="@{/projekte/{id}(id=${projekt.id})}" class="text-truncate"
+                                   th:text="${projekt.name}" th:title="${projekt.name}"></a>
+                                <span th:unless="${projekt}">Ohne Projekt</span>
+                                <span th:if="${projekt}" class="ms-auto small fw-normal text-muted"
+                                      th:text="${gruppe.erledigt()} + '/' + ${gruppe.gesamt()}"
+                                      th:title="${gruppe.erledigt()} + ' von ' + ${gruppe.gesamt()} + ' Aufgaben erledigt'"></span>
+                            </div>
+                            <div class="zeitplan-spur">
+                                <div th:if="${projekt}" class="zeitplan-summe"
+                                     th:style="|--von:${plan.position(gruppe.von())};--dauer:${plan.laenge(gruppe.von(), gruppe.bis())};--fortschritt:${gruppe.fortschritt()}%|"></div>
+                                <th:block th:if="${projekt?.faelligAm != null and plan.zeigt(projekt.faelligAm)}">
+                                    <span class="zeitplan-frist" th:classappend="${gruppe.tageUeberFrist() > 0} ? 'text-danger'"
+                                          th:style="|--von:${plan.position(projekt.faelligAm)}|">
+                                        <i class="bi bi-flag-fill"></i>
+                                        <span th:text="${#temporals.format(projekt.faelligAm, 'dd.MM.')}"></span>
+                                        <span th:if="${gruppe.tageUeberFrist() > 0}"
+                                              th:text="${gruppe.tageUeberFrist() == 1 ? 'Plan endet 1 Tag später' : 'Plan endet ' + gruppe.tageUeberFrist() + ' Tage später'}"></span>
+                                    </span>
+                                </th:block>
+                            </div>
+                        </div>
+
+                        <div th:each="eintrag : ${gruppe.balken()}" class="zeitplan-zeile"
+                             th:with="aufgabe=${eintrag.aufgabe()}, konflikte=${eintrag.konflikte()}, mitarbeiter=${eintrag.aufgabe().mitarbeiter},
+                                      ende=${eintrag.ueberfaellig() ? plan.position(heute) + 1 : plan.position(eintrag.bis()) + 1}">
+                            <div class="zeitplan-name" th:data-gleiten="'zeile-' + ${aufgabe.id}">
+                                <i th:class="'bi bi-' + ${aufgabe.status.bootstrapIcon} + ' text-' + ${aufgabe.status.bootstrapKlasse}"
+                                   th:title="${aufgabe.status.bezeichnung}"></i>
+                                <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}" class="text-truncate" tabindex="-1"
+                                   th:classappend="${eintrag.erledigt()} ? 'text-decoration-line-through text-muted'"
+                                   th:text="${aufgabe.titel}" th:title="${aufgabe.titel}"></a>
+                                <i th:unless="${konflikte.isEmpty()}" class="bi bi-exclamation-triangle-fill text-danger ms-auto"
+                                   title="Passt nicht zu den Abhängigkeiten"></i>
+                            </div>
+                            <div class="zeitplan-spur">
+                                <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}" th:id="'balken-' + ${aufgabe.id}" class="zeitplan-balken" draggable="false"
+                                   th:classappend="|${eintrag.erledigt() ? 'erledigt' : ''} ${aufgabe.status.name() == 'IN_BEARBEITUNG' ? 'in-bearbeitung' : ''} ${aufgabe.beginnAm == null ? 'ohne-beginn' : ''} ${eintrag.ueberfaellig() ? 'ueberfaellig' : ''} ${schreiben and !eintrag.erledigt() ? 'beweglich' : ''}|"
+                                   th:style="|--von:${plan.position(eintrag.von())};--dauer:${plan.laenge(eintrag.von(), eintrag.bis())}|"
+                                   th:data-gleiten="'balken-' + ${aufgabe.id}"
+                                   th:data-wartet-auf="${#strings.listJoin(aufgabe.blockiertVon.![id], ',')}"
+                                   th:data-konflikte="${#strings.listJoin(konflikte.![id], ',')}"
+                                   th:data-adresse="@{/aufgaben/{id}/termin(id=${aufgabe.id})}" th:data-titel="${aufgabe.titel}"
+                                   th:data-von="${eintrag.von()}" th:data-beginn="${aufgabe.beginnAm}" th:data-faellig="${aufgabe.faelligAm}">
+                                    <span class="griff griff-beginn"></span>
+                                    <i th:if="${eintrag.erledigt()}" class="bi bi-check-lg"></i>
+                                    <span class="griff griff-ende"></span>
+                                    <span class="visually-hidden">
+                                        <b class="d-block" th:text="${aufgabe.titel}"></b>
+                                        <span class="d-block" th:text="${#temporals.format(eintrag.von(), 'dd.MM.yyyy') + ' – ' + #temporals.format(eintrag.bis(), 'dd.MM.yyyy')
+                                              + (eintrag.dauer() == 1 ? ' (1 Tag)' : ' (' + eintrag.dauer() + ' Tage)')}"></span>
+                                        <span class="d-block" th:text="${aufgabe.status.bezeichnung + ' · Priorität ' + aufgabe.prioritaet.bezeichnung
+                                              + (mitarbeiter == null ? '' : ' · ' + mitarbeiter.vollstaendigerName)}"></span>
+                                        <span th:if="${eintrag.ueberfaellig()}" class="d-block">Überfällig</span>
+                                        <span th:if="${aufgabe.beginnAm == null and !eintrag.erledigt()}" class="d-block">Beginn nicht festgelegt, gezeigt ab dem Anlegen</span>
+                                        <span th:each="blocker : ${konflikte}" class="d-block" th:text="'Konflikt: wartet noch auf „' + ${blocker.titel} + '“'"></span>
+                                    </span>
+                                </a>
+                                <span th:if="${eintrag.ueberfaellig()}" class="zeitplan-verzug"
+                                      th:style="|--von:${plan.position(eintrag.bis()) + 1};--dauer:${plan.position(heute) - plan.position(eintrag.bis())}|"></span>
+                                <span th:if="${mitarbeiter}" class="avatar-xs zeitplan-person" th:title="${mitarbeiter.vollstaendigerName}"
+                                      th:style="|--farbe:${mitarbeiter.farbe};--von:${ende}|" th:text="${mitarbeiter.initialen}"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="zeitplan-linien" aria-hidden="true">
+                        <i th:each="monat : ${plan.monate()}" th:style="|--von:${monat.von()}|"></i>
+                        <i class="zeitplan-heute"></i>
+                    </div>
+                    <svg class="zeitplan-pfeile" aria-hidden="true">
+                        <defs>
+                            <marker id="pfeilspitze" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                                <path d="M0 0 L8 4 L0 8 z"></path>
+                            </marker>
+                            <marker id="pfeilspitze-konflikt" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+                                <path class="konflikt" d="M0 0 L8 4 L0 8 z"></path>
+                            </marker>
+                        </defs>
+                        <g></g>
+                    </svg>
+                </th:block>
+            </div>
+        </div>
+
+        <p th:if="${schreiben and !plan.gruppen().isEmpty()}" class="zeitplan-hilfe">
+            Balken ziehen verschiebt eine Aufgabe, an den Enden ziehen ändert Beginn oder Fälligkeit. Mit der Tastatur:
+            <kbd>←</kbd> <kbd>→</kbd> verschieben, mit <kbd>Umschalt</kbd> die Fälligkeit ändern.
+        </p>
+    </div>
+
+    <div data-frisch="ohneTermin">
+        <section th:unless="${plan.ohneTermin().isEmpty()}" class="card card-custom">
+            <div class="card-header-custom d-flex align-items-center gap-2">
+                <h2 class="h6 mb-0"><i class="bi bi-inbox me-2"></i>Noch nicht eingeplant</h2>
+                <span class="badge rounded-pill bg-secondary" th:text="${plan.ohneTermin().size()}"></span>
+            </div>
+            <ul class="tag-liste">
+                <li th:each="aufgabe : ${plan.ohneTermin()}" class="tag-zeile flex-wrap align-items-center" th:data-gleiten="'zeile-' + ${aufgabe.id}">
+                    <div class="tag-inhalt">
+                        <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}" class="tag-titel" th:text="${aufgabe.titel}"></a>
+                        <div class="tag-angaben">
+                            <span th:if="${aufgabe.projekt}"><i class="bi bi-folder2-open me-1"></i><span th:text="${aufgabe.projekt.name}"></span></span>
+                            <span th:if="${aufgabe.mitarbeiter}"><i class="bi bi-person me-1"></i><span th:text="${aufgabe.mitarbeiter.vollstaendigerName}"></span></span>
+                        </div>
+                    </div>
+                    <form th:if="${schreiben}" class="d-flex align-items-center gap-2" data-aendern
+                          th:data-adresse="@{/aufgaben/{id}/termin(id=${aufgabe.id})}"
+                          th:data-zurueck="'faelligAm=&amp;beginnAm=' + (${aufgabe.beginnAm} ?: '')"
+                          th:data-text="'„' + ${aufgabe.titel} + '“ ist eingeplant.'">
+                        <input type="hidden" name="beginnAm" th:value="${aufgabe.beginnAm ?: heute}">
+                        <label class="small text-muted" th:for="'termin-' + ${aufgabe.id}">Fällig am</label>
+                        <input type="date" name="faelligAm" class="form-control form-control-sm w-auto" required
+                               th:id="'termin-' + ${aufgabe.id}" th:min="${aufgabe.beginnAm ?: heute}">
+                        <button type="submit" class="btn btn-sm btn-outline-primary">Einplanen</button>
+                    </form>
+                </li>
+            </ul>
+        </section>
+    </div>
+
+</main>
+
+<th:block layout:fragment="scripts">
+<script th:src="@{/js/zeitplan.js}"></script>
+</th:block>
+</body>
+</html>

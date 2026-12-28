@@ -7,6 +7,7 @@ import de.teamplaner.model.Todo;
 import de.teamplaner.model.enums.TodoWiederholung;
 import de.teamplaner.repository.TodoRepository;
 import de.teamplaner.specification.TodoSpecification;
+import de.teamplaner.specification.Textsuche;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -44,6 +46,11 @@ public class TodoService {
 
     public List<Todo> mitFilter(TodoFilterDTO filter) {
         return todoRepository.findAll(byOrg().and(TodoSpecification.withFilter(filter)), STANDARD_SORT);
+    }
+
+    public List<Todo> suchen(String text) {
+        if (!StringUtils.hasText(text)) return List.of();
+        return todoRepository.findAll(byOrg().and(Textsuche.inFeldern(text, "titel")));
     }
 
     public List<Todo> alleOffen() {
@@ -94,10 +101,14 @@ public class TodoService {
     }
 
     private void naechsteInstanzErstellen(Todo erledigt) {
-        LocalDate naechstFaellig = berechneNaechstesFaelligkeitsdatum(
+        LocalDate naechstFaellig = naechsteFaelligkeit(
                 erledigt.getFaelligAm() != null ? erledigt.getFaelligAm() : LocalDate.now(),
                 erledigt.getWiederholung());
-        if (naechstFaellig == null) return;
+        // Wurde das Todo wieder geöffnet und erneut erledigt, gibt es den Nachfolger schon
+        if (todoRepository.existsByOrganisationIdAndTitelAndWiederholungAndFaelligAmAndErledigtFalse(
+                erledigt.getOrganisation().getId(), erledigt.getTitel(), erledigt.getWiederholung(), naechstFaellig)) {
+            return;
+        }
 
         Todo naechste = new Todo();
         naechste.setTitel(erledigt.getTitel());
@@ -111,12 +122,23 @@ public class TodoService {
         log.debug("Wiederkehrendes Todo erstellt: {} fällig am {}", naechste.getTitel(), naechstFaellig);
     }
 
-    private LocalDate berechneNaechstesFaelligkeitsdatum(LocalDate basis, TodoWiederholung wiederholung) {
+    /** Erster Termin im Rhythmus der Wiederholung, der nach heute liegt – verpasste Termine werden übersprungen. */
+    private LocalDate naechsteFaelligkeit(LocalDate basis, TodoWiederholung wiederholung) {
+        LocalDate heute = LocalDate.now();
+        int intervalle = 1;
+        LocalDate termin = termin(basis, wiederholung, intervalle);
+        while (!termin.isAfter(heute)) {
+            termin = termin(basis, wiederholung, ++intervalle);
+        }
+        return termin;
+    }
+
+    private LocalDate termin(LocalDate basis, TodoWiederholung wiederholung, int intervalle) {
         return switch (wiederholung) {
-            case TAEGLICH -> basis.plusDays(1);
-            case WOECHENTLICH -> basis.plusWeeks(1);
-            case MONATLICH -> basis.plusMonths(1);
-            default -> null;
+            case TAEGLICH -> basis.plusDays(intervalle);
+            case WOECHENTLICH -> basis.plusWeeks(intervalle);
+            case MONATLICH -> basis.plusMonths(intervalle);
+            case KEINE -> throw new IllegalArgumentException("Todo ohne Wiederholung hat keinen Folgetermin");
         };
     }
 
@@ -142,6 +164,15 @@ public class TodoService {
         return todoRepository.findAll(spec);
     }
 
+    /** Offene Todos, die heute fällig oder überfällig sind. */
+    public List<Todo> faelligBisHeute() {
+        Specification<Todo> spec = byOrg().and(
+                (root, query, cb) -> cb.and(
+                        cb.lessThanOrEqualTo(root.get("faelligAm"), LocalDate.now()),
+                        cb.isFalse(root.get("erledigt"))));
+        return todoRepository.findAll(spec, STANDARD_SORT);
+    }
+
     public long anzahlOffen() {
         return todoRepository.countByOrganisationIdAndErledigtFalse(orgContext.getOrgId());
     }
@@ -152,6 +183,14 @@ public class TodoService {
     }
 
     public long anzahlHeuteFaellig() {
-        return todoRepository.countByFaelligAmAndErledigtFalse(LocalDate.now());
+        return todoRepository.countByOrganisationIdAndFaelligAmAndErledigtFalse(
+                orgContext.getOrgId(), LocalDate.now());
+    }
+
+    /** Todos mit Fälligkeit im Zeitraum, beide Tage eingeschlossen. */
+    public List<Todo> faelligZwischen(LocalDate von, LocalDate bis) {
+        Specification<Todo> spec = byOrg().and(
+                (root, query, cb) -> cb.between(root.get("faelligAm"), von, bis));
+        return todoRepository.findAll(spec, Sort.by("titel"));
     }
 }

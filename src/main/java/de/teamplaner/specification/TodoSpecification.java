@@ -13,7 +13,7 @@ public class TodoSpecification {
 
     public static Specification<Todo> withFilter(TodoFilterDTO filter) {
         return hatStatus(filter.getStatus())
-                .and(enthältSuchtext(filter.getSuche()));
+                .and(Textsuche.inFeldern(filter.getSuche(), "titel"));
     }
 
     private static Specification<Todo> hatStatus(String status) {
@@ -31,12 +31,5 @@ public class TodoSpecification {
             );
             default -> Specification.unrestricted();
         };
-    }
-
-    private static Specification<Todo> enthältSuchtext(String suche) {
-        if (!StringUtils.hasText(suche)) return Specification.unrestricted();
-        String muster = "%" + suche.toLowerCase() + "%";
-        return (root, query, cb) ->
-                cb.like(cb.lower(root.get("titel")), muster);
     }
 }

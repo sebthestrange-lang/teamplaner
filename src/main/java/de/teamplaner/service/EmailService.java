@@ -40,7 +40,7 @@ public class EmailService {
             msg.setSubject("Erinnerung: Aufgabe fällig – " + aufgabeTitel);
             msg.setText(
                 "Hallo,\n\n" +
-                "Ihre Aufgabe \"" + aufgabeTitel + "\" war am " + faelligAm.format(FMT) + " fällig.\n\n" +
+                "Ihre Aufgabe \"" + aufgabeTitel + "\" " + faelligkeit(faelligAm) + ".\n\n" +
                 "Bitte melden Sie sich im TeamPlaner an, um die Aufgabe zu bearbeiten.\n\n" +
                 "TeamPlaner"
             );
@@ -49,5 +49,11 @@ public class EmailService {
         } catch (MailException e) {
             log.error("Fehler beim Senden der Erinnerung an {}: {}", an, e.getMessage());
         }
+    }
+
+    private String faelligkeit(LocalDate faelligAm) {
+        return faelligAm.isBefore(LocalDate.now())
+                ? "war am " + faelligAm.format(FMT) + " fällig"
+                : "ist heute (" + faelligAm.format(FMT) + ") fällig";
     }
 }

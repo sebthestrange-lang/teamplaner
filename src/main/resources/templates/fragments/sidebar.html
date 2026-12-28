@@ -33,148 +33,82 @@
         </a>
     </div>
 
-    <!-- Suche -->
+    <!-- Suche: öffnet die Schnellsuche, ohne JavaScript die Suchseite -->
     <div class="px-3 pb-2">
-        <form th:action="@{/suche}" method="get">
-            <div class="input-group input-group-sm">
-                <input type="text" name="q" class="form-control sidebar-search-input"
-                       placeholder="Suchen..." th:value="${param.q}">
-                <button type="submit" class="btn btn-sm sidebar-search-btn">
-                    <i class="bi bi-search"></i>
-                </button>
-            </div>
-        </form>
+        <a th:href="@{/suche}" class="sidebar-suche" data-kommando-oeffnen>
+            <i class="bi bi-search"></i>
+            <span class="flex-grow-1">Suchen …</span>
+            <kbd>Strg K</kbd>
+        </a>
     </div>
 
     <!-- Navigation -->
-    <ul class="nav flex-column sidebar-nav px-3 flex-grow-1">
-
-        <li class="nav-item">
-            <a th:href="@{/}"
-               th:classappend="${currentUri == '/'} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-speedometer2"></i>
-                <span>Dashboard</span>
-            </a>
-        </li>
+    <ul class="nav flex-column sidebar-nav px-3 flex-grow-1" data-frisch="menue">
+        <li th:replace="~{:: eintrag('/', 'speedometer2', 'Dashboard', null, null)}"></li>
+        <li th:replace="~{:: eintrag('/mein-tag', 'sun', 'Mein Tag', ${sidebarHeuteFuerMich}, 'primary')}"></li>
+        <li th:replace="~{:: eintrag('/aufgaben', 'check2-square', 'Aufgaben', ${sidebarUeberfaelligeAufgaben}, 'danger')}"></li>
+        <li th:replace="~{:: eintrag('/todos', 'list-check', 'Todos', ${sidebarOffeneTodos}, 'primary')}"></li>
+        <li th:replace="~{:: eintrag('/kalender', 'calendar3', 'Kalender', null, null)}"></li>
+        <li th:replace="~{:: eintrag('/zeitplan', 'bar-chart-steps', 'Zeitplan', null, null)}"></li>
 
         <li class="sidebar-section-label">Verwaltung</li>
+        <li th:replace="~{:: eintrag('/projekte', 'folder2-open', 'Projekte', null, null)}"></li>
+        <li th:replace="~{:: eintrag('/teams', 'people-fill', 'Teams', null, null)}"></li>
+        <li th:replace="~{:: eintrag('/mitarbeiter', 'person-badge-fill', 'Mitarbeiter', null, null)}"></li>
+        <th:block sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+            <li th:replace="~{:: eintrag('/tags', 'tag-fill', 'Tags', null, null)}"></li>
+        </th:block>
 
-        <li class="nav-item">
-            <a th:href="@{/teams}"
-               th:classappend="${currentUri?.startsWith('/teams')} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-people-fill"></i>
-                <span>Teams</span>
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a th:href="@{/mitarbeiter}"
-               th:classappend="${currentUri?.startsWith('/mitarbeiter')} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-person-badge-fill"></i>
-                <span>Mitarbeiter</span>
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a th:href="@{/projekte}"
-               th:classappend="${currentUri?.startsWith('/projekte')} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-folder2-open"></i>
-                <span>Projekte</span>
-            </a>
-        </li>
-
-        <li class="sidebar-section-label" sec:authorize="hasRole('ADMIN')">Administration</li>
-
-        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-            <a th:href="@{/organisationen}"
-               th:classappend="${currentUri?.startsWith('/organisationen')} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-building"></i>
-                <span>Organisationen</span>
-            </a>
-        </li>
-
-        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-            <a th:href="@{/benutzer}"
-               th:classappend="${currentUri?.startsWith('/benutzer')} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-shield-lock-fill"></i>
-                <span>Benutzer</span>
-            </a>
-        </li>
-
-        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-            <a th:href="@{/audit}"
-               th:classappend="${currentUri?.startsWith('/audit')} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-clock-history"></i>
-                <span>Audit-Log</span>
-            </a>
-        </li>
-
-        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
-            <a th:href="@{/admin/backup}"
-               th:classappend="${currentUri?.startsWith('/admin/backup')} ? 'active' : ''"
-               class="nav-link sidebar-link">
-                <i class="bi bi-cloud-arrow-down"></i>
-                <span>Sicherung</span>
-            </a>
-        </li>
-
-        <li class="sidebar-section-label">Aufgaben</li>
-
-        <li class="nav-item">
-            <a th:href="@{/tags}"
-               th:classappend="${currentUri?.startsWith('/tags')} ? 'active' : ''"
-               class="nav-link sidebar-link" sec:authorize="hasAnyRole('ADMIN','MANAGER')">
-                <i class="bi bi-tag-fill"></i>
-                <span>Tags</span>
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a th:href="@{/aufgaben}"
-               th:classappend="${currentUri?.startsWith('/aufgaben')} ? 'active' : ''"
-               class="nav-link sidebar-link d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-check2-square me-2"></i>Aufgaben</span>
-                <span th:if="${sidebarUeberfaelligeAufgaben > 0}"
-                      th:text="${sidebarUeberfaelligeAufgaben}"
-                      class="badge badge-danger-soft">0</span>
-            </a>
-        </li>
-
-        <li class="nav-item">
-            <a th:href="@{/todos}"
-               th:classappend="${currentUri?.startsWith('/todos')} ? 'active' : ''"
-               class="nav-link sidebar-link d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-list-check me-2"></i>Todos</span>
-                <span th:if="${sidebarOffeneTodos > 0}"
-                      th:text="${sidebarOffeneTodos}"
-                      class="badge badge-primary-soft">0</span>
-            </a>
-        </li>
+        <th:block sec:authorize="hasRole('ADMIN')">
+            <li class="sidebar-section-label">Administration</li>
+            <li th:replace="~{:: eintrag('/organisationen', 'building', 'Organisationen', null, null)}"></li>
+            <li th:replace="~{:: eintrag('/benutzer', 'shield-lock-fill', 'Benutzer', null, null)}"></li>
+            <li th:replace="~{:: eintrag('/audit', 'clock-history', 'Audit-Log', null, null)}"></li>
+            <li th:replace="~{:: eintrag('/admin/backup', 'cloud-arrow-down', 'Sicherung', null, null)}"></li>
+        </th:block>
     </ul>
 
     <!-- Footer -->
     <div class="sidebar-footer">
-        <div class="d-flex align-items-center gap-2 overflow-hidden mb-2">
+        <a th:href="@{/profil}" title="Profil und Passwort"
+           class="sidebar-profil d-flex align-items-center gap-2 overflow-hidden mb-2 text-decoration-none">
             <i class="bi bi-person-circle flex-shrink-0"></i>
             <div class="overflow-hidden">
                 <div class="small fw-semibold text-truncate" sec:authentication="name">Benutzer</div>
-                <div class="text-muted" style="font-size:.7rem" th:text="'v' + ${appVersion}">v1.0.0</div>
+                <div th:if="${appVersion}" class="sidebar-version" th:text="'v' + ${appVersion}">v1.0.0</div>
             </div>
+        </a>
+        <div class="d-flex align-items-center justify-content-between">
+            <div class="farbschema-wahl" role="group" aria-label="Farbschema">
+                <button type="button" data-farbschema="hell" title="Helles Design" aria-label="Helles Design">
+                    <i class="bi bi-sun"></i></button>
+                <button type="button" data-farbschema="auto" title="Design wie im System" aria-label="Design wie im System">
+                    <i class="bi bi-circle-half"></i></button>
+                <button type="button" data-farbschema="dunkel" title="Dunkles Design" aria-label="Dunkles Design">
+                    <i class="bi bi-moon-stars"></i></button>
+            </div>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-sm">
+                    <i class="bi bi-box-arrow-right me-1"></i>Abmelden
+                </button>
+            </form>
         </div>
-        <form th:action="@{/logout}" method="post">
-            <button type="submit" class="btn btn-sm btn-outline-secondary w-100">
-                <i class="bi bi-box-arrow-right me-1"></i>Abmelden
-            </button>
-        </form>
     </div>
 </nav>
+
+<!-- Menüeintrag; anzahl und ton füllen das Zähler-Badge, das nur bei Werten über 0 erscheint -->
+<ul>
+    <li th:fragment="eintrag(pfad, icon, text, anzahl, ton)" class="nav-item">
+        <a th:href="@{${pfad}}"
+           th:classappend="${currentUri != null and (pfad == '/' ? currentUri == '/' : currentUri.startsWith(pfad))} ? 'active' : ''"
+           class="nav-link sidebar-link">
+            <i th:class="'bi bi-' + ${icon}"></i>
+            <span class="flex-grow-1" th:text="${text}"></span>
+            <span th:if="${anzahl != null and anzahl > 0}" th:text="${anzahl}"
+                  th:class="'badge badge-' + ${ton} + '-soft'"></span>
+        </a>
+    </li>
+</ul>
 
 </body>
 </html>

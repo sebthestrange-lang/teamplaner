@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}"
+      lang="de">
+<head><title th:text="'Kalender – ' + ${monatsname}">Kalender</title></head>
+<body>
+<main layout:fragment="content">
+
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/}">Dashboard</a></li>
+            <li class="breadcrumb-item active">Kalender</li>
+        </ol>
+    </nav>
+
+    <div class="page-header mb-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <h1 class="page-title" th:text="${monatsname}"></h1>
+        <div class="btn-group" role="group" aria-label="Monat wechseln">
+            <a th:href="@{/kalender(monat=${vorherigerMonat})}" class="btn btn-outline-secondary"
+               title="Vorheriger Monat" aria-label="Vorheriger Monat"><i class="bi bi-chevron-left"></i></a>
+            <a th:href="@{/kalender}" class="btn btn-outline-secondary">Heute</a>
+            <a th:href="@{/kalender(monat=${naechsterMonat})}" class="btn btn-outline-secondary"
+               title="Nächster Monat" aria-label="Nächster Monat"><i class="bi bi-chevron-right"></i></a>
+        </div>
+    </div>
+
+    <div class="card card-custom overflow-hidden">
+        <div class="kalender-kopf" aria-hidden="true">
+            <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+        </div>
+        <div class="kalender-raster">
+            <div th:each="tag : ${tage}" class="kalender-tag"
+                 th:classappend="|${tag.imMonat() ? '' : 'kalender-fremd'} ${tag.heute() ? 'kalender-heute' : ''} ${tag.eintraege().isEmpty() ? 'kalender-leer' : ''}|">
+                <time class="kalender-datum" th:datetime="${tag.datum()}">
+                    <span class="kalender-nur-mobil" th:text="${tag.wochentag()} + ','"></span>
+                    <span th:text="${tag.datum().dayOfMonth} + '.'"></span>
+                </time>
+                <a th:each="eintrag : ${tag.eintraege()}"
+                   th:href="${eintrag.typ().name() == 'PROJEKT'} ? @{/projekte/{id}(id=${eintrag.id()})}
+                          : (${eintrag.typ().name() == 'AUFGABE'} ? @{/aufgaben/{id}(id=${eintrag.id()})}
+                          : @{/todos(suche=${eintrag.titel()})})"
+                   th:title="${eintrag.typ().bezeichnung + ': ' + eintrag.titel()}"
+                   class="kalender-eintrag"
+                   th:classappend="|kalender-${#strings.toLowerCase(eintrag.typ().name())} ${eintrag.erledigt() ? 'kalender-erledigt' : ''} ${eintrag.ueberfaellig() ? 'kalender-ueberfaellig' : ''}|">
+                    <i th:class="'bi bi-' + ${eintrag.typ().bootstrapIcon}"></i>
+                    <span th:text="${eintrag.titel()}"></span>
+                </a>
+            </div>
+        </div>
+        <p th:if="${tage.?[imMonat() and !eintraege().isEmpty()].isEmpty()}"
+           class="d-md-none text-muted text-center py-4 mb-0">Keine Fälligkeiten in diesem Monat</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-3 mt-3 small text-muted">
+        <span th:each="typ : ${typen}">
+            <i th:class="'bi bi-' + ${typ.bootstrapIcon}"></i>
+            <span th:text="${typ.bezeichnung}"></span>
+        </span>
+        <span class="text-danger">Rot: überfällig</span>
+        <span class="text-decoration-line-through">Erledigt</span>
+    </div>
+
+</main>
+</body>
+</html>

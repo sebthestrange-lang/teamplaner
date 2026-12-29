@@ -2,6 +2,8 @@
 
 Team- und Aufgabenverwaltung – Spring Boot + Thymeleaf + Bootstrap 5 + H2
 
+Wie man mit der Anwendung arbeitet, steht im [Handbuch](HANDBUCH.md).
+
 ## Voraussetzungen
 
 | Tool | Version |
@@ -35,26 +37,38 @@ Bitte danach gleich unter *Profil* ändern.
 
 Jeder Benutzer gehört zu einer Organisation und sieht nur deren Daten.
 Wird ein Konto gesperrt, seine Rolle geändert oder sein Passwort zurückgesetzt, enden seine laufenden Sitzungen sofort.
+Nach 10 falschen Passwörtern ist die Anmeldung mit diesem Namen von derselben Adresse aus für 5 Minuten gesperrt.
 
 ## Funktionen
 
 | Bereich | URL | Beschreibung |
 |---------|-----|--------------|
 | Dashboard | `/` | Kennzahlen, Diagramme, Aktivitätsfeed; Kacheln frei anordenbar |
+| Mein Tag | `/mein-tag` | Eigene Aufgaben nach Dringlichkeit; dafür das Konto im Profil mit einem Mitarbeiter verbinden |
 | Kalender | `/kalender` | Fälligkeiten von Projekten, Aufgaben und Todos je Monat |
 | Teams | `/teams` | Teams mit Mitgliedern, Auslastung und Notizen |
 | Mitarbeiter | `/mitarbeiter` | Mitarbeiter mit Team-Zuordnung und Notizen |
 | Projekte | `/projekte` | Projekte mit Fortschrittsanzeige und Link ins externe PM-Tool |
-| Aufgaben | `/aufgaben` | Aufgaben mit Filtern, Tags, Kommentaren und Abhängigkeiten |
+| Aufgaben | `/aufgaben` | Aufgaben mit Filtern, Tags, Checklisten, Kommentaren und Abhängigkeiten |
 | Kanban-Board | `/aufgaben/board` | Status per Drag & Drop ändern |
+| Zeitplan | `/zeitplan` | Aufgaben als Balken; Termine durch Ziehen oder mit den Pfeiltasten ändern |
 | Todos | `/todos` | Aufgabenliste mit Prioritäten und Wiederholungen |
 | Tags | `/tags` | Farbige Schlagworte für Aufgaben |
 | Suche | `/suche?q=…` | Aufgaben, Projekte und Mitarbeiter durchsuchen |
-| Profil | `/profil` | Eigenes Passwort ändern |
+| Profil | `/profil` | Eigenes Passwort ändern, Konto mit einem Mitarbeiter verbinden |
 | Benutzer | `/benutzer` | Benutzerverwaltung (nur `ADMIN`) |
 | Organisationen | `/organisationen` | Mandanten verwalten (nur `ADMIN`) |
 | Audit-Log | `/audit` | Letzte Änderungen (nur `ADMIN`) |
 | Sicherung | `/admin/backup` | Datenbank sichern und wiederherstellen (nur `ADMIN`) |
+
+### Schneller arbeiten
+
+- **Strg+K** (oder `/`) öffnet von jeder Seite aus die Schnellsuche; damit lassen sich auch Aufgaben und Todos anlegen.
+- **Schnelleingabe:** `Angebot schreiben bis Freitag !hoch @Anna #Kunde +Relaunch` setzt Fälligkeit, Priorität, Mitarbeiter, Tag und Projekt.
+- **Checklisten:** Eine eingefügte Liste wird zu einzelnen Punkten, `- [x]` gilt als erledigt.
+- Das Design (hell, dunkel, wie im System) lässt sich unten in der Seitenleiste umschalten.
+
+Liste, Board und Zeitplan blenden Aufgaben aus, die seit über acht Wochen erledigt sind; ein Link darunter zeigt sie wieder.
 
 ### CSV-Export
 
@@ -96,7 +110,7 @@ java -cp target/teamplaner-1.0.0-SNAPSHOT.jar "-Dloader.main=org.h2.tools.RunScr
 Migrationsskripte liegen in `src/main/resources/db/migration/`.
 
 > **Wichtig:** Bestehende Migrationsdateien niemals nachträglich ändern.
-> Erweiterungen immer als neue Datei mit der nächsten freien Nummer anlegen: `V18__beschreibung.sql`
+> Erweiterungen immer als neue Datei mit der nächsten freien Nummer anlegen: `V21__beschreibung.sql`
 
 ## Tests
 

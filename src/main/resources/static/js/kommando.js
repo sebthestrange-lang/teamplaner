@@ -118,7 +118,7 @@
 
     document.addEventListener('keydown', ereignis => {
         const strgK = (ereignis.ctrlKey || ereignis.metaKey) && ereignis.key.toLowerCase() === 'k';
-        const schraegstrich = ereignis.key === '/' && !ereignis.target.closest?.('input, textarea, select');
+        const schraegstrich = ereignis.key === '/' && !ereignis.target.closest?.('input, textarea, select, [contenteditable]');
         if (!strgK && !schraegstrich) return;
         ereignis.preventDefault();
         if (dialog.open) dialog.close();

@@ -1,5 +1,6 @@
 package de.teamplaner.config;
 
+import de.teamplaner.service.Anmeldeschutz;
 import de.teamplaner.service.BenutzerDetailsService;
 import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
@@ -13,6 +14,7 @@ import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
 @Configuration
@@ -22,9 +24,21 @@ public class SecurityConfig {
 
     private static final int UNBEGRENZT = -1;
 
+    /** Skripte und Stile nur von hier und vom CDN; eingebettete braucht die Oberfläche noch. */
+    private static final String INHALTSREGELN = String.join("; ",
+            "default-src 'self'",
+            "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/",
+            "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/",
+            "font-src https://cdn.jsdelivr.net/npm/",
+            "img-src 'self' data:",
+            "object-src 'none'",
+            "base-uri 'none'",
+            "form-action 'self'",
+            "frame-ancestors 'none'");
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, BenutzerDetailsService uds,
-                                           SessionRegistry sessionRegistry) throws Exception {
+                                           SessionRegistry sessionRegistry, Anmeldeschutz anmeldeschutz) throws Exception {
         http
             .userDetailsService(uds)
             .authorizeHttpRequests(auth -> auth
@@ -41,6 +55,9 @@ public class SecurityConfig {
                 .usernameParameter("benutzername")
                 .passwordParameter("passwort")
                 .defaultSuccessUrl("/", true)
+                // Der Hinweis hängt nicht davon ab, ob es das Konto gibt, sonst ließen sich Benutzernamen ermitteln
+                .failureHandler((anfrage, antwort, fehler) -> antwort.sendRedirect(anfrage.getContextPath()
+                        + (anmeldeschutz.istGesperrt(anfrage.getParameter("benutzername")) ? "/login?gesperrt" : "/login?error")))
                 .permitAll()
             )
             // Sitzungen registrieren, damit SitzungsService sie beim Sperren eines Kontos beenden kann
@@ -48,6 +65,10 @@ public class SecurityConfig {
                 .maximumSessions(UNBEGRENZT)
                 .sessionRegistry(sessionRegistry)
                 .expiredUrl("/login?beendet")
+            )
+            .headers(headers -> headers
+                .contentSecurityPolicy(regeln -> regeln.policyDirectives(INHALTSREGELN))
+                .referrerPolicy(regel -> regel.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.SAME_ORIGIN))
             )
             .logout(logout -> logout
                 .logoutSuccessUrl("/login?abgemeldet")

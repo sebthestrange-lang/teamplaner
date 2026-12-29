@@ -68,6 +68,7 @@
                             <a th:href="@{/aufgaben/{id}(id=${aufgabe.id})}"
                                th:text="${aufgabe.titel}"
                                class="text-decoration-none text-body"></a>
+                            <span th:replace="~{fragments/checkliste :: stand(${aufgabe})}"></span>
                             <div th:if="${!aufgabe.tags.isEmpty()}" class="mt-1 d-flex gap-1 flex-wrap">
                                 <span th:each="tag : ${aufgabe.tags}"
                                       class="badge rounded-pill farbchip"

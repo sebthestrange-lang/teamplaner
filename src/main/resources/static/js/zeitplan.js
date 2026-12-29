@@ -201,7 +201,7 @@
         requestAnimationFrame(amRandRollen);
     }
 
-    function zugBeenden(uebernehmen) {
+    function zugBeenden(uebernehmen, losgelassen = true) {
         if (!zug) return;
         const beendet = zug;
         zug = null;
@@ -210,7 +210,10 @@
         // Das Loslassen löst noch einen Klick aus, der sonst die Aufgabe öffnen würde
         const schlucken = klick => klick.preventDefault();
         beendet.balken.addEventListener('click', schlucken, {once: true});
-        setTimeout(() => beendet.balken.removeEventListener('click', schlucken));
+        const aufheben = () => setTimeout(() => beendet.balken.removeEventListener('click', schlucken));
+        // Nach Escape ist die Maustaste noch gedrückt, der Klick folgt erst beim Loslassen
+        if (losgelassen) aufheben();
+        else ['pointerup', 'pointercancel'].forEach(art => document.addEventListener(art, aufheben, {once: true}));
         speichern(uebernehmen ? beendet : bewegen(beendet.balken, beendet.teil, 0));
     }
     plan.addEventListener('pointerup', () => zugBeenden(true));
@@ -242,7 +245,7 @@
     }
     plan.addEventListener('keydown', ereignis => {
         if (ereignis.key === 'Escape') {
-            zugBeenden(false);
+            zugBeenden(false, false);
             tasteAbschliessen(false);
             return;
         }

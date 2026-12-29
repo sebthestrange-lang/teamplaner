@@ -31,7 +31,7 @@
         <li th:each="notiz : ${notizen}" class="list-group-item px-3 py-2">
             <div class="d-flex gap-2">
                 <div class="flex-grow-1">
-                    <div class="small" th:text="${notiz.inhalt}" style="white-space: pre-wrap;"></div>
+                    <div class="small freitext" data-links th:text="${notiz.inhalt}"></div>
                     <div class="text-muted" style="font-size:.7rem"
                          th:text="${#temporals.format(notiz.erstelltAm, 'dd.MM.yyyy HH:mm')}"></div>
                 </div>

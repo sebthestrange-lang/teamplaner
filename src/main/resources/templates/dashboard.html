@@ -6,7 +6,7 @@
       lang="de">
 <head>
     <title>Dashboard</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack.min.css" integrity="sha384-3466xzONp5jWI9wRY4i5C4LQqPF7wQiNl2TPqqWNEKMxqleN1p3y+uCjs5rObTFv" crossorigin="anonymous"/>
     <style>
         .grid-stack { background: transparent; }
         .grid-stack-item-content { overflow: auto; border-radius: 0.5rem; }
@@ -289,8 +289,8 @@
 </main>
 
 <th:block layout:fragment="scripts">
-    <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gridstack@10.3.1/dist/gridstack-all.js" integrity="sha384-nK6N0YlXqSXYT4GJKLD6y4mPJ9w1v9DtgfsQHqltu+OHCjpKMRZ2koek3LRIcbCK" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.js" integrity="sha384-zuFoHkJ6+XzUchVtS39qBWxb+LvdA7aQ/ze8jYdufBf/A1jeuKGDBg4crfxvZAr8" crossorigin="anonymous"></script>
     <script th:inline="javascript">
     /*<![CDATA[*/
     var grid;
@@ -322,6 +322,7 @@
 
         // Diagramme: Farben kommen aus dem Stylesheet, damit sie zum hellen und dunklen Design passen
         const farbe = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        const schrift = () => farbe('--text-leise'); // Achsen übernehmen die Vorgabe nur beim ersten Zeichnen
         Chart.defaults.font.family = "'Segoe UI', sans-serif";
         Chart.defaults.color = farbe('--text-leise');
 
@@ -371,8 +372,8 @@
                 maintainAspectRatio: false,
                 plugins: {legend: {display: false}},
                 scales: {
-                    x: {beginAtZero: true, ticks: {stepSize: 1, precision: 0}, grid: {color: () => farbe('--rand-zart')}},
-                    y: {grid: {display: false}}
+                    x: {beginAtZero: true, ticks: {stepSize: 1, precision: 0, color: schrift}, grid: {color: () => farbe('--rand-zart')}},
+                    y: {ticks: {color: schrift}, grid: {display: false}}
                 }
             }
         });

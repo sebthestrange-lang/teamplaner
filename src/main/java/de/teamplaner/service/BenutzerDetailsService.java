@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 public class BenutzerDetailsService implements UserDetailsService {
 
     private final BenutzerRepository benutzerRepository;
+    private final Anmeldeschutz anmeldeschutz;
 
     @Override
     public UserDetails loadUserByUsername(String benutzername) throws UsernameNotFoundException {
@@ -22,6 +23,7 @@ public class BenutzerDetailsService implements UserDetailsService {
                         .username(b.getBenutzername())
                         .password(b.getPasswort())
                         .roles(b.getRolle().name())
+                        .accountLocked(anmeldeschutz.istGesperrt(benutzername))
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("Benutzer nicht gefunden: " + benutzername));
     }

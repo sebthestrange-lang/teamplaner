@@ -2,9 +2,11 @@ package de.teamplaner.model;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
-/** Ein Teilschritt einer Aufgabe. */
+/** Ein Teilschritt einer Aufgabe. Gespeichert wird nur, was sich geändert hat: Zwei Personen können gleichzeitig abhaken und umformulieren. */
 @Entity
+@DynamicUpdate
 @Table(name = "checklistenpunkte")
 @Getter
 @Setter

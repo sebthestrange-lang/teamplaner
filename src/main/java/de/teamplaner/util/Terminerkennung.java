@@ -40,7 +40,8 @@ public final class Terminerkennung {
             + "|(?<tag>\\d{1,2})\\.(?: ?(?<monat>\\d{1,2})\\.| (?<monatsname>" + String.join("|", MONATE) + "|maerz))"
             + "(?: ?(?<jahr>20\\d{2})|(?<kurzjahr>\\d{2}))?"
             + "|(?<iso>20\\d{2}-\\d{2}-\\d{2}))";
-    private static final String BINDEWORT = "(?:(?:bis|zum|am|sp(?:ä|ae)testens|f(?:ä|ae)llig) )*";
+    /** Begrenzt, weil Java unbegrenzte Gruppen rekursiv prüft und bei sehr langen Texten abbricht. */
+    private static final String BINDEWORT = "(?:(?:bis|zum|am|sp(?:ä|ae)testens|f(?:ä|ae)llig) ){0,4}";
     /** Uhrzeiten kennt die App nicht; sie bleiben im Titel, verdecken aber den Termin davor nicht. */
     private static final String UHRZEIT = "(?:(?:um|ab|gegen) \\d{1,2}(?:[:.]\\d{2})?(?: uhr)?|\\d{1,2}:\\d{2}(?: uhr)?"
             + "|\\d{1,2}(?:\\.\\d{2})? uhr|fr(?:ü|ue)h|vormittag|mittag|nachmittag|abend)";

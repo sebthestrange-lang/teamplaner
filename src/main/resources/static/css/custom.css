@@ -814,7 +814,9 @@ body {
     color: var(--text-stark);
     font-size: 1.05rem;
 }
-.kommando-schliessen { border: none; background: none; }
+.kommando-schliessen { border: none; background: none; color: inherit; }
+@media (hover: hover) { .kommando-schliessen i { display: none; } }
+@media (hover: none) { .kommando-schliessen kbd { display: none; } }
 
 .kommando-liste {
     flex: 1;
@@ -1030,6 +1032,74 @@ a.tag-titel:hover { color: var(--primary-text); }
 .tag-haken:hover { border-color: var(--gruen); color: var(--gruen-text); }
 .tag-haken[aria-disabled], .tag-erledigt .tag-haken { border-color: var(--gruen); background-color: var(--gruen); color: white; }
 .tag-zeile:has(.tag-haken[aria-disabled]) .tag-titel, .tag-erledigt .tag-titel { color: var(--text-leise); text-decoration: line-through; }
+
+/* Freitext behält seine Zeilenumbrüche, lange Adressen brechen um */
+.freitext { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+/* ===========================
+   Checkliste
+   =========================== */
+.check-stand { color: var(--text-leise); font-size: 0.8rem; font-weight: 400; white-space: nowrap; }
+
+.check-fortschritt {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem 0.375rem;
+    color: var(--text-leise);
+    font-size: 0.8rem;
+}
+.check-fortschritt > div { flex: 1; height: 4px; overflow: hidden; border-radius: 2px; background-color: var(--rand); }
+.check-fortschritt > div > div { height: 100%; background-color: var(--gruen); }
+
+.check-zeile {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.3rem 1.25rem 0.3rem 0.5rem;
+    background-color: var(--flaeche);
+}
+.check-zeile .tag-haken { width: 20px; height: 20px; margin-top: 4px; border-radius: 5px; }
+.check-zeile .tag-haken::before { inset: -6px; }
+.check-zeile > span.tag-haken { margin-left: 0.75rem; }
+.check-zeile > span.tag-haken:hover { border-color: var(--text-leise); color: transparent; }
+.check-zeile.tag-erledigt > span.tag-haken:hover { border-color: var(--gruen); color: white; }
+.check-zeile:has(.tag-haken[aria-disabled]) .tag-titel { color: var(--text-leise); text-decoration: line-through; }
+.check-text { flex: 1; min-width: 0; padding: 2px 6px; border-radius: 6px; font-weight: 400; }
+.check-text[contenteditable] { cursor: text; }
+.check-text[contenteditable]:hover { background-color: var(--flaeche-abgesetzt); }
+.check-text[contenteditable]:focus { outline: 2px solid var(--primary); background: none; }
+
+/* Griff und Löschen erscheinen erst bei der Zeile, am Touchscreen sind sie immer da */
+.check-knopf {
+    flex-shrink: 0;
+    width: 24px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--text-leise);
+    font-size: 0.85rem;
+}
+.check-knopf:hover { background-color: var(--flaeche-abgesetzt); color: var(--text-stark); }
+.check-griff { cursor: grab; touch-action: none; }
+@media (hover: hover) {
+    .check-zeile:not(:hover, :focus-within) .check-knopf { opacity: 0; }
+}
+
+.check-geschafft {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 1.25rem 0;
+    color: var(--gruen-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+.check-neu { display: flex; align-items: flex-start; gap: 0.5rem; padding: 0.875rem 1.25rem 1.25rem; }
+.check-neu textarea { max-height: 50vh; resize: none; }
 
 /* ===========================
    Zeitplan

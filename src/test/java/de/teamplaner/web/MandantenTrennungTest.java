@@ -124,10 +124,12 @@ class MandantenTrennungTest {
     void aktionenAufFremdeEintraege_werdenNichtGefunden() {
         for (String aktion : List.of("/aufgaben/" + fremdeAufgabe.getId() + "/loeschen", "/todos/" + fremdesTodo.getId() + "/erledigt",
                 "/aufgaben/" + fremdeAufgabe.getId() + "/termin",
+                "/aufgaben/" + fremdeAufgabe.getId() + "/checkliste/1", "/aufgaben/" + fremdeAufgabe.getId() + "/checkliste/1/loeschen",
                 "/projekte/" + fremdesProjekt.getId() + "/loeschen", "/teams/" + fremdesTeam.getId() + "/loeschen",
                 "/mitarbeiter/" + fremderMitarbeiter.getId() + "/loeschen")) {
             assertThat(browser.sende(aktion).status()).as(aktion).isEqualTo(404);
         }
+        assertThat(browser.sende("/aufgaben/" + fremdeAufgabe.getId() + "/checkliste", "punkte", "Untergeschoben").status()).isEqualTo(404);
         assertThat(aufgaben.existsById(fremdeAufgabe.getId())).isTrue();
     }
 }

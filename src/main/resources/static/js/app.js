@@ -32,20 +32,29 @@ function meldung(text, {art = 'success', knopf, beiKlick} = {}) {
 }
 
 let gesendet = 0;
+let vorige = Promise.resolve();
 
 /**
  * Schickt Formulardaten im Hintergrund ab. Nur 201 und 204 heißen gespeichert:
  * Eine abgelaufene Sitzung liefert stattdessen die Login-Seite mit Status 200.
+ * Änderungen gehen nacheinander hinaus, sonst könnten sich zwei schnelle am selben Eintrag überholen.
  */
-async function senden(adresse, daten = {}) {
+function senden(adresse, daten = {}) {
     gesendet++;
+    const ergebnis = vorige.then(() => abschicken(adresse, new URLSearchParams(daten)));
+    vorige = ergebnis.catch(() => {});
+    return ergebnis;
+}
+
+async function abschicken(adresse, daten) {
     const antwort = await fetch(adresse, {
         method: 'POST',
         headers: {
             'X-Requested-With': 'XMLHttpRequest',
             'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
         },
-        body: new URLSearchParams(daten)
+        body: daten,
+        keepalive: String(daten).length < 60000 // Auch beim Verlassen der Seite noch zustellen; mehr als 64 KB lehnt der Browser dann ab
     });
     if (antwort.status !== 201 && antwort.status !== 204) throw new Error('Status ' + antwort.status);
     return antwort;
@@ -98,10 +107,12 @@ async function auffrischenNachRuhe() {
  * Speichert eine Änderung im Hintergrund, frischt die Seite auf und bietet „Rückgängig“ an.
  *
  * @param daten, zurueck Formulardaten wie „status=OFFEN“; beide fehlen, wenn die Adresse selbst umschaltet, etwa bei Todos
+ * @param zurueckAdresse Adresse für „Rückgängig“, wenn sie von der ersten abweicht
+ * @param text Meldung; ohne sie gibt es auch kein „Rückgängig“
  * @param aendern „sammeln“, wenn oft mehrere Änderungen kurz hintereinander kommen
  * @returns false, wenn nichts gespeichert wurde
  */
-async function aendern({adresse, daten, zurueck, text, aendern: art}) {
+async function aendern({adresse, daten, zurueck, zurueckAdresse = adresse, text, aendern: art}) {
     const gescheitert = () => meldung('Das konnte nicht gespeichert werden. Bitte die Seite neu laden.', {art: 'danger'});
     try {
         await senden(adresse, daten);
@@ -109,7 +120,7 @@ async function aendern({adresse, daten, zurueck, text, aendern: art}) {
         gescheitert();
         return false;
     }
-    meldung(text, {knopf: 'Rückgängig', beiKlick: () => senden(adresse, zurueck).then(auffrischen).catch(gescheitert)});
+    if (text) meldung(text, {knopf: 'Rückgängig', beiKlick: () => senden(zurueckAdresse, zurueck).then(auffrischen).catch(gescheitert)});
     await (art === 'sammeln' ? auffrischenNachRuhe() : auffrischen());
     return true;
 }
@@ -160,6 +171,26 @@ document.addEventListener('submit', ereignis => {
     ereignis.preventDefault();
     aendern({...ereignis.target.dataset, daten: new URLSearchParams(new FormData(ereignis.target))});
 });
+
+/** Macht Adressen in Texten mit data-links anklickbar. */
+function linksErkennen() {
+    document.querySelectorAll('[data-links]').forEach(text => {
+        // Satzzeichen am Ende gehören zum Satz, nicht zur Adresse
+        const teile = text.textContent.split(/(https?:\/\/[^\s<>"“”„]*[^\s<>"“”„.,;:!?'()\]])/);
+        text.removeAttribute('data-links');
+        if (teile.length === 1) return;
+        text.replaceChildren(...teile.map((teil, i) => {
+            if (i % 2 === 0) return teil;
+            const link = document.createElement('a');
+            link.href = link.textContent = teil;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            return link;
+        }));
+    });
+}
+document.addEventListener('aufgefrischt', linksErkennen);
+linksErkennen();
 
 // Export- und Ansichts-Links übernehmen die aktiven Filter aus der Adresszeile
 document.querySelectorAll('a[data-mit-filter]').forEach(link => link.search = location.search);

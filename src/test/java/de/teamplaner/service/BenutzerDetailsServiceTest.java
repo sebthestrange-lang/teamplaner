@@ -17,7 +17,8 @@ import static org.mockito.Mockito.when;
 class BenutzerDetailsServiceTest {
 
     private final BenutzerRepository repository = mock(BenutzerRepository.class);
-    private final BenutzerDetailsService service = new BenutzerDetailsService(repository);
+    private final Anmeldeschutz anmeldeschutz = mock(Anmeldeschutz.class);
+    private final BenutzerDetailsService service = new BenutzerDetailsService(repository, anmeldeschutz);
 
     private void vorhanden(boolean aktiv) {
         when(repository.findByBenutzername("mia")).thenReturn(Optional.of(
@@ -32,6 +33,16 @@ class BenutzerDetailsServiceTest {
 
         assertThat(details.getAuthorities()).extracting(Object::toString).containsExactly("ROLE_MANAGER");
         assertThat(details.getPassword()).isEqualTo("hash");
+    }
+
+    @Test
+    void loadUserByUsername_nachZuVielenFehlversuchen_istGesperrt() {
+        vorhanden(true);
+        assertThat(service.loadUserByUsername("mia").isAccountNonLocked()).isTrue();
+
+        when(anmeldeschutz.istGesperrt("mia")).thenReturn(true);
+
+        assertThat(service.loadUserByUsername("mia").isAccountNonLocked()).isFalse();
     }
 
     @Test

@@ -100,7 +100,7 @@ public class Aufgabe {
     private Set<Aufgabe> blockiertVon = new HashSet<>();
 
     @OneToMany(mappedBy = "aufgabe", cascade = CascadeType.ALL, orphanRemoval = true)
-    @OrderBy("position")
+    @OrderBy("position, id")
     @Builder.Default
     private List<Checklistenpunkt> checkliste = new ArrayList<>();
 

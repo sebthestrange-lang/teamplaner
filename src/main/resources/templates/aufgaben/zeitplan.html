@@ -127,6 +127,8 @@
                                               + (eintrag.dauer() == 1 ? ' (1 Tag)' : ' (' + eintrag.dauer() + ' Tage)')}"></span>
                                         <span class="d-block" th:text="${aufgabe.status.bezeichnung + ' · Priorität ' + aufgabe.prioritaet.bezeichnung
                                               + (mitarbeiter == null ? '' : ' · ' + mitarbeiter.vollstaendigerName)}"></span>
+                                        <span th:unless="${aufgabe.checkliste.isEmpty()}" class="d-block"
+                                              th:text="'Checkliste: ' + ${aufgabe.checklisteErledigt()} + ' von ' + ${aufgabe.checkliste.size()} + ' erledigt'"></span>
                                         <span th:if="${eintrag.ueberfaellig()}" class="d-block">Überfällig</span>
                                         <span th:if="${aufgabe.beginnAm == null and !eintrag.erledigt()}" class="d-block">Beginn nicht festgelegt, gezeigt ab dem Anlegen</span>
                                         <span th:each="blocker : ${konflikte}" class="d-block" th:text="'Konflikt: wartet noch auf „' + ${blocker.titel} + '“'"></span>

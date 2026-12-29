@@ -81,6 +81,7 @@
                                         th:text="${#temporals.format(aufgabe.faelligAm, 'EEE, dd.MM.')}"></span></span>
                                 <span th:if="${aufgabe.projekt}" class="text-truncate">
                                     <i class="bi bi-folder2-open me-1"></i><span th:text="${aufgabe.projekt.name}"></span></span>
+                                <span th:replace="~{fragments/checkliste :: stand(${aufgabe})}"></span>
                             </div>
                             <div th:each="vorher : ${eintrag.wartetAuf}" class="tag-hinweis text-warning">
                                 <i class="bi bi-hourglass-split me-1"></i>Wartet auf

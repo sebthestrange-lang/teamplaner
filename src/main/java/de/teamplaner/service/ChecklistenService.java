@@ -19,12 +19,12 @@ import java.util.regex.Pattern;
 public class ChecklistenService {
 
     /** Aufzählungszeichen und Kästchen, wie sie beim Einfügen aus Notizen mitkommen: „- [x] Angebot schreiben“. */
-    private static final Pattern ZEILE = Pattern.compile("(?:[-*•–]\\s+)?(?:\\[(?<kreuz>[ xX]?)]\\s+)?(?<inhalt>.*)");
+    private static final Pattern ZEILE = Pattern.compile("(?:[-*•–](?:\\s+|$))?(?:\\[(?<kreuz>[ xX]?)](?:\\s+|$))?(?<inhalt>.*)");
 
     private final AufgabeService aufgabeService;
 
     /**
-     * Macht aus jeder Zeile einen Punkt.
+     * Macht aus jeder Zeile mit Text einen Punkt.
      *
      * @param stelle Position des ersten neuen Punkts; null hängt an
      */
@@ -32,7 +32,8 @@ public class ChecklistenService {
     public void hinzufuegen(Long aufgabeId, String zeilen, Integer stelle) {
         Aufgabe aufgabe = aufgabeService.findByIdOrThrow(aufgabeId);
         List<Checklistenpunkt> liste = aufgabe.getCheckliste();
-        List<Checklistenpunkt> neue = zeilen.lines().filter(StringUtils::hasText).map(zeile -> punkt(aufgabe, zeile.strip())).toList();
+        List<Checklistenpunkt> neue = zeilen.lines().map(zeile -> punkt(aufgabe, zeile.strip()))
+                .filter(punkt -> !punkt.getInhalt().isEmpty()).toList();
         liste.addAll(stelle == null ? liste.size() : begrenzt(stelle, liste), neue);
         nummerieren(liste);
     }

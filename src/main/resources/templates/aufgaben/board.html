@@ -66,6 +66,7 @@
                                       th:text="${aufgabe.mitarbeiter.initialen}"></span>
                                 <span class="text-truncate" th:text="${aufgabe.mitarbeiter.vollstaendigerName}"></span>
                             </span>
+                            <span th:replace="~{fragments/checkliste :: stand(${aufgabe})}"></span>
                             <span th:if="${aufgabe.faelligAm}"
                                   th:class="'text-nowrap ms-auto' + (${ueberfaellig} ? ' text-danger fw-medium' : '')">
                                 <i class="bi bi-calendar3 me-1"></i><span
@@ -95,7 +96,7 @@
 </main>
 
 <th:block layout:fragment="scripts">
-<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js" integrity="sha384-BSxuMLxX+FCbTdYec3TbXlnMGEEM2QXTFdtDaveen71o+jswm2J36+xFqp8k4VHM" crossorigin="anonymous"></script>
 <script>
     const bearbeitbar = document.querySelector('.kanban-board').dataset.bearbeitbar === 'true';
 

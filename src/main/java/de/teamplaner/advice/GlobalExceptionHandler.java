@@ -1,10 +1,13 @@
 package de.teamplaner.advice;
 
 import de.teamplaner.exception.EntityNotFoundException;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.TypeMismatchException;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.security.access.AccessDeniedException;
@@ -25,8 +28,8 @@ public class GlobalExceptionHandler {
     }
 
     /** Fängt Konflikte ab, die erst die Datenbank bemerkt, z. B. zwei gleichzeitige Änderungen. */
-    @ExceptionHandler(DataIntegrityViolationException.class)
-    public ModelAndView handleDatenkonflikt(DataIntegrityViolationException ex) {
+    @ExceptionHandler({DataIntegrityViolationException.class, OptimisticLockingFailureException.class})
+    public ModelAndView handleDatenkonflikt(DataAccessException ex) {
         log.warn("Datenkonflikt: {}", ex.getMostSpecificCause().getMessage());
         return fehlerseite(HttpStatus.CONFLICT, "Die Änderung steht im Konflikt mit vorhandenen Daten.");
     }
@@ -51,7 +54,7 @@ public class GlobalExceptionHandler {
     /** Falsche URLs, Parameter oder HTTP-Methoden sind Eingabefehler und keine Serverfehler. */
     private HttpStatusCode statusVon(Exception ex) {
         if (ex instanceof ErrorResponse antwort) return antwort.getStatusCode();
-        if (ex instanceof TypeMismatchException) return HttpStatus.BAD_REQUEST;
+        if (ex instanceof TypeMismatchException || ex instanceof ConstraintViolationException) return HttpStatus.BAD_REQUEST;
         return HttpStatus.INTERNAL_SERVER_ERROR;
     }
 

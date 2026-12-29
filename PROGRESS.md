@@ -303,8 +303,21 @@ Außerdem: Sicherung der Datenbank, PM-Link an Projekten, Breadcrumbs, sortierba
 - [x] Aufgaben nach Dringlichkeit sortiert; seit über acht Wochen Erledigtes ist ausgeblendet und lässt sich einblenden
 - [x] Filter auf dem Smartphone eingeklappt
 - [x] Listen, Board, Zeitplan und Dashboard brauchen auch bei vielen Aufgaben nur wenige Datenbankabfragen
-- [~] Checklisten in Aufgaben: Datenbank und Serverseite stehen, Oberfläche und Tests fehlen noch
-- [ ] Letzte Prüfungen im Browser, README ergänzen
+- [x] Checklisten in Aufgaben: abhaken, direkt im Text ändern, verschieben, ganze Listen einfügen; Stand in Liste, Board, Mein Tag und Zeitplan
+- [x] Beschreibungen, Kommentare und Notizen: Zeilenumbrüche bleiben erhalten, Adressen sind anklickbar
+- [x] Letzte Prüfungen im Browser, README ergänzt
+
+---
+
+## Phase 27 – Sicherheitsprüfung (Dezember 2026)
+- [x] Spring Boot 4.0.11 statt 4.0.6: schließt die bekannten Lücken in den verwendeten Bibliotheken
+- [x] Anmeldung sperrt nach 10 Fehlversuchen je Benutzername und Adresse für 5 Minuten
+- [x] Browser führt nur Skripte aus den erlaubten Quellen aus (Content-Security-Policy) und prüft Dateien vom CDN per Prüfsumme
+- [x] Sitzungs-Cookie mit `SameSite=Lax`, Referrer nur an die eigene Seite
+- [x] Behobene Fehler
+  - Lange Eingaben in Schnelleingabe und Schnellsuche sowie extreme Monate im Kalender führten zu Serverfehlern
+  - Beginn nach der Fälligkeit und gleichzeitiges Löschen führten zu Serverfehlern statt zu verständlichen Meldungen
+  - Zeitplan: Nach Abbruch mit Escape öffnete das Loslassen der Maus die Aufgabe
 
 ---
 
@@ -481,3 +494,6 @@ Filter werden in allen Listen-Ansichten konsequent umgesetzt. Die Filterwerte we
 | 2026-12-28 | Phase 24: eigenes Passwort, Kalender, CSV-Export für alle Listen      |
 | 2026-12-28 | Phase 25: Testsuite aufgebaut und gefundene Fehler behoben            |
 | 2026-12-28 | Phase 26 begonnen: dunkles Design, Schnellsuche, Schnelleingabe, Mein Tag, Zeitplan |
+| 2026-12-29 | Phase 26 abgeschlossen: Checklisten in Aufgaben                        |
+| 2026-12-29 | Phase 27: Sicherheitsprüfung, Spring Boot 4.0.11, Schutz der Anmeldung |
+| 2026-12-29 | Handbuch für Anwender (`HANDBUCH.md`)                                |

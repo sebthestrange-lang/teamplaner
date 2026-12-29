@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="de">
+<body>
+
+<!-- Kurzer Stand wie „2/5“ für Listen und Karten; ohne Checkliste bleibt er weg -->
+<span th:fragment="stand(aufgabe)" th:unless="${aufgabe.checkliste.isEmpty()}" class="check-stand"
+      th:classappend="${aufgabe.checklisteErledigt() == aufgabe.checkliste.size()} ? 'text-success'"
+      th:title="'Checkliste: ' + ${aufgabe.checklisteErledigt()} + ' von ' + ${aufgabe.checkliste.size()} + ' erledigt'">
+    <i class="bi bi-check2-square me-1"></i><span th:text="${aufgabe.checklisteErledigt()} + '/' + ${aufgabe.checkliste.size()}"></span>
+</span>
+
+<!-- Karte auf der Detailseite; checkliste.js speichert Texte, Reihenfolge und neue Punkte im Hintergrund -->
+<section th:fragment="karte(aufgabe, schreiben)" class="card card-custom mb-4 checkliste"
+         th:with="basis=@{/aufgaben/{id}/checkliste(id=${aufgabe.id})}">
+    <div class="card-header-custom">
+        <h5 class="mb-0"><i class="bi bi-check2-square me-2"></i>Checkliste</h5>
+    </div>
+    <div data-frisch="checkliste" th:with="punkte=${aufgabe.checkliste}, fertig=${aufgabe.checklisteErledigt()}">
+        <div th:unless="${punkte.isEmpty()}" class="check-fortschritt">
+            <span th:text="${fertig} + ' von ' + ${punkte.size()}"></span>
+            <div aria-hidden="true"><div th:style="'width:' + ${fertig * 100 / punkte.size()} + '%'"></div></div>
+        </div>
+        <ul th:unless="${punkte.isEmpty()}" class="tag-liste" th:data-adresse="${basis}">
+            <li th:each="punkt, lauf : ${punkte}" class="check-zeile" th:classappend="${punkt.erledigt} ? 'tag-erledigt'"
+                th:data-gleiten="'punkt-' + ${punkt.id}" th:data-adresse="${basis} + '/' + ${punkt.id}">
+                <th:block th:if="${schreiben}">
+                    <button type="button" class="check-knopf check-griff" title="Ziehen oder mit den Pfeiltasten verschieben"
+                            th:aria-label="'„' + ${punkt.inhalt} + '“ verschieben, Stelle ' + ${lauf.count} + ' von ' + ${lauf.size}">
+                        <i class="bi bi-grip-vertical"></i>
+                    </button>
+                    <button type="button" class="tag-haken" role="checkbox" data-aendern
+                            th:data-adresse="${basis} + '/' + ${punkt.id}" th:data-daten="'erledigt=' + ${!punkt.erledigt}"
+                            th:aria-checked="${punkt.erledigt}" th:aria-label="${punkt.inhalt}">
+                        <i class="bi bi-check-lg"></i>
+                    </button>
+                    <span class="tag-titel check-text" contenteditable="plaintext-only" role="textbox" aria-label="Punkt bearbeiten"
+                          th:text="${punkt.inhalt}"></span>
+                    <button type="button" class="check-knopf check-loeschen" title="Löschen" th:aria-label="'„' + ${punkt.inhalt} + '“ löschen'">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                </th:block>
+                <th:block th:unless="${schreiben}">
+                    <span class="tag-haken" role="img" th:aria-label="${punkt.erledigt} ? 'Erledigt' : 'Offen'"><i class="bi bi-check-lg"></i></span>
+                    <span class="tag-titel check-text" th:text="${punkt.inhalt}"></span>
+                </th:block>
+            </li>
+        </ul>
+        <div th:if="${schreiben and !punkte.isEmpty() and fertig == punkte.size() and aufgabe.status.name() != 'ABGESCHLOSSEN'}"
+             class="check-geschafft">
+            <span><i class="bi bi-check2-all me-1"></i>Alles abgehakt</span>
+            <button type="button" class="btn btn-sm btn-outline-success" data-aendern
+                    th:data-adresse="@{/aufgaben/{id}/status(id=${aufgabe.id})}"
+                    data-daten="status=ABGESCHLOSSEN" th:data-zurueck="'status=' + ${aufgabe.status.name()}"
+                    th:data-text="'„' + ${aufgabe.titel} + '“ ist erledigt.'">Aufgabe abschließen</button>
+        </div>
+    </div>
+    <form th:if="${schreiben}" th:action="${basis}" method="post" class="check-neu">
+        <textarea name="punkte" class="form-control form-control-sm" rows="1" aria-label="Neue Punkte, einer je Zeile"
+                  placeholder="Punkt hinzufügen – oder eine ganze Liste einfügen"></textarea>
+        <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Hinzufügen</button>
+    </form>
+</section>
+
+</body>
+</html>
